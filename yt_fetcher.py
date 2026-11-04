@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""
+YouTube 影片與播放清單擷取模組 (YouTube Fetcher)
+支援解析播放清單 (Playlist)、頻道 (Channel)、或單一影片網址
+"""
+
+import sys
+import re
+from typing import List, Dict, Any, Optional
+import yt_dlp
+
+
+class YouTubeFetcher:
+    def __init__(self):
+        self.ydl_opts = {
+            'extract_flat': True,
+            'skip_download': True,
+            'quiet': True,
+            'no_warnings': True,
+        }
+
+    @staticmethod
+    def extract_video_id(url_or_id: str) -> Optional[str]:
+        """從各種格式的 YouTube URL 或 ID 萃取標準 video_id"""
+        url_or_id = url_or_id.strip()
+        if len(url_or_id) == 11 and re.match(r'^[a-zA-Z0-9_-]{11}$', url_or_id):
+            return url_or_id
+        
+        patterns = [
+            r'(?:v=|\/)([0-9A-Za-z_-]{11}).*',
+            r'youtu\.be\/([0-9A-Za-z_-]{11})',
+            r'youtube\.com\/shorts\/([0-9A-Za-z_-]{11})'
+        ]
+        for p in patterns:
+            match = re.search(p, url_or_id)
+            if match:
+                return match.group(1)
+        return None
+
+    def get_single_video_info(self, url_or_id: str) -> Optional[Dict[str, Any]]:
+        """取得單一影片的詳細資訊"""
+        vid = self.extract_video_id(url_or_id)
+        target_url = f"https://www.youtube.com/watch?v={vid}" if vid else url_or_id
+
+        try:
+            with yt_dlp.YoutubeDL(self.ydl_opts) as ydl:
+                info = ydl.extract_info(target_url, download=False)
+                if not info:
+                    return None
+                return {
+                    'id': info.get('id', vid or ''),
+                    'title': info.get('title', 'Unknown Title'),
+                    'url': f"https://www.youtube.com/watch?v={info.get('id', vid)}",
+                    'uploader': info.get('uploader') or info.get('channel', 'Unknown Uploader'),
+                    'duration': info.get('duration', 0),
+                    'upload_date': info.get('upload_date', ''),
+                    'description': info.get('description', '')[:500]
+                }
+        except Exception as e:
+            print(f"⚠️ 取得影片資訊失敗 ({url_or_id}): {e}", file=sys.stderr)
+            return None
+
+    def get_playlist_videos(self, playlist_url: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
+        """
+        取得播放清單中的所有影片基本資料
+        :param playlist_url: 播放清單網址
+        :param limit: 最多擷取幾部影片 (None 表示全部)
+        """
+        videos = []
+        try:
+            with yt_dlp.YoutubeDL(self.ydl_opts) as ydl:
+                info = ydl.extract_info(playlist_url, download=False)
+                if not info:
+                    return []
+                
+                # 若傳入的是單部影片而非清單
+                if 'entries' not in info:
+                    single = self.get_single_video_info(playlist_url)
+                    return [single] if single else []
+
+                entries = info.get('entries') or []
+                for entry in entries:
+                    if not entry:
+                        continue
+                    vid = entry.get('id')
+                    if not vid:
+                        continue
+                    videos.append({
+                        'id': vid,
+                        'title': entry.get('title', 'Unknown Title'),
+                        'url': f"https://www.youtube.com/watch?v={vid}",
+                        'uploader': entry.get('uploader') or entry.get('channel', 'Unknown Uploader'),
+                        'duration': entry.get('duration', 0),
+                        'upload_date': entry.get('upload_date', ''),
+                        'description': (entry.get('description') or '')[:300]
+                    })
+                    if limit and len(videos) >= limit:
+                        break
+        except Exception as e:
+            print(f"⚠️ 解析播放清單失敗 ({playlist_url}): {e}", file=sys.stderr)
+        return videos
+
+
+if __name__ == "__main__":
+    fetcher = YouTubeFetcher()
+    if len(sys.argv) > 1:
+        target = sys.argv[1]
+        print(f"🔍 正在解析目標: {target} ...")
+        res = fetcher.get_playlist_videos(target, limit=5)
+        print(f"✅ 取得 {len(res)} 部影片:")
+        for idx, v in enumerate(res, 1):
+            print(f"  {idx}. [{v['id']}] {v['title']} (頻道: {v['uploader']})")
+    else:
+        print("用法: python3 yt_fetcher.py <playlist_url_or_video_url>")
