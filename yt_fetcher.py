@@ -4,6 +4,7 @@ YouTube 影片與播放清單擷取模組 (YouTube Fetcher)
 支援解析播放清單 (Playlist)、頻道 (Channel)、或單一影片網址
 """
 
+import os
 import sys
 import re
 from typing import List, Dict, Any, Optional
@@ -11,13 +12,19 @@ import yt_dlp
 
 
 class YouTubeFetcher:
-    def __init__(self):
+    def __init__(self, browser: Optional[str] = None, cookies_file: Optional[str] = None):
+        self.browser = browser
+        self.cookies_file = cookies_file
         self.ydl_opts = {
             'extract_flat': True,
             'skip_download': True,
             'quiet': True,
             'no_warnings': True,
         }
+        if cookies_file and os.path.exists(cookies_file):
+            self.ydl_opts['cookiefile'] = os.path.abspath(cookies_file)
+        elif browser:
+            self.ydl_opts['cookiesfrombrowser'] = (browser.lower(),)
 
     @staticmethod
     def extract_video_id(url_or_id: str) -> Optional[str]:
@@ -97,7 +104,17 @@ class YouTubeFetcher:
                     if limit and len(videos) >= limit:
                         break
         except Exception as e:
-            print(f"⚠️ 解析播放清單失敗 ({playlist_url}): {e}", file=sys.stderr)
+            err_msg = str(e)
+            if "could not find" in err_msg and "cookies database" in err_msg:
+                print(f"⚠️ [Cookie 權限提醒] 無法直接讀取 {self.browser} 的 Cookie 資料庫。\n"
+                      f"   原因: macOS 隱私權保護 (TCC) 預設禁止終端機直接讀取瀏覽器私有目錄。\n"
+                      f"   解法 1: 至「系統設定 ➔ 隱私權與安全性 ➔ 完全取用磁碟 (Full Disk Access)」加入您所使用的 Terminal / 應用程式。\n"
+                      f"   解法 2: 在 Edge 安裝擴充套件 (如 Get cookies.txt LOCALLY) 匯出 cookies.txt，並加上 `--cookies cookies.txt` 參數！",
+                      file=sys.stderr)
+            elif "This playlist is private" in err_msg:
+                print(f"⚠️ [清單權限錯誤] 此播放清單為私人清單。請加上 `--browser edge` 或 `--cookies <file>` 參數以授權存取！", file=sys.stderr)
+            else:
+                print(f"⚠️ 解析播放清單失敗 ({playlist_url}): {e}", file=sys.stderr)
         return videos
 
 

@@ -30,14 +30,17 @@ HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 class YouTubeFactCheckBot:
     def __init__(self, output_dir: str = DEFAULT_REPORTS_DIR,
                  model: str = "gemini-3.8-flash-high", effort: str = "high",
-                 account: Optional[str] = "tool", restore_account: Optional[str] = "ai"):
+                 account: Optional[str] = "tool", restore_account: Optional[str] = "ai",
+                 browser: Optional[str] = None, cookies_file: Optional[str] = None):
         self.output_dir = os.path.abspath(output_dir)
         self.model = model
         self.effort = effort
         self.account = account
         self.restore_account = restore_account
-        self.fetcher = YouTubeFetcher()
-        self.transcriber = YouTubeTranscriber()
+        self.browser = browser
+        self.cookies_file = cookies_file
+        self.fetcher = YouTubeFetcher(browser=browser, cookies_file=cookies_file)
+        self.transcriber = YouTubeTranscriber(browser=browser, cookies_file=cookies_file)
         self.checker = FactChecker(default_model=model, default_effort=effort)
         self.history = self._load_history()
         os.makedirs(self.output_dir, exist_ok=True)
@@ -165,6 +168,8 @@ def main():
     parser.add_argument("--effort", default="high", help="思考/推理權重: low | medium | high | max (預設: high)")
     parser.add_argument("--account", default="tool", help="逐字稿分析時切換使用的 agy 帳號 (預設: tool)")
     parser.add_argument("--restore-account", default="ai", help="分析完成後自動切回的帳號 (預設: ai，設為 'none' 則不切換)")
+    parser.add_argument("--browser", default=None, help="從指定瀏覽器提取 Cookies 以存取私人/收藏清單 (例如: edge, chrome, safari, brave)")
+    parser.add_argument("--cookies", default=None, help="指定 Netscape 格式的 cookies.txt 檔案路徑")
     parser.add_argument("--output-dir", default=DEFAULT_REPORTS_DIR, help="求證報告儲存目錄 (預設: ./reports)")
     parser.add_argument("--limit", type=int, default=None, help="最多處理的影片數量")
     parser.add_argument("--force", action="store_true", help="強制重新處理即使歷史紀錄已存在")
@@ -179,7 +184,9 @@ def main():
         model=args.model,
         effort=args.effort,
         account=exec_acc,
-        restore_account=restore_acc
+        restore_account=restore_acc,
+        browser=args.browser,
+        cookies_file=args.cookies
     )
 
     if args.video:

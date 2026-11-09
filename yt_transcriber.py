@@ -11,7 +11,10 @@ import yt_dlp
 
 
 class YouTubeTranscriber:
-    def __init__(self, preferred_languages: Optional[List[str]] = None):
+    def __init__(self, preferred_languages: Optional[List[str]] = None,
+                 browser: Optional[str] = None, cookies_file: Optional[str] = None):
+        self.browser = browser
+        self.cookies_file = cookies_file
         if preferred_languages is None:
             # 優先繁體中文、通用中文、英文
             self.preferred_languages = [
@@ -119,6 +122,10 @@ class YouTubeTranscriber:
             'quiet': True,
             'no_warnings': True,
         }
+        if self.cookies_file and os.path.exists(self.cookies_file):
+            ydl_opts['cookiefile'] = os.path.abspath(self.cookies_file)
+        elif self.browser:
+            ydl_opts['cookiesfrombrowser'] = (self.browser.lower(),)
         try:
             print(f"📥 正在下載音訊串流 ({video_id})...", file=sys.stderr)
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:

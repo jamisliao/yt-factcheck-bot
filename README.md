@@ -54,7 +54,17 @@ python3 bot.py --video "..." --account tool --restore-account ai
 python3 bot.py --video "..." --account tool --restore-account none
 ```
 
-### 5. 其它進階參數
+### 5. 存取私人收藏清單 / 喜歡的影片 (Edge Cookies 支援)
+若欲分析您在 YouTube 上的「私人收藏清單」、「喜歡的影片 (`list=LL`)」或「稍後觀看 (`list=WL`)」：
+```bash
+# 方法 1：直接讀取 Edge 瀏覽器登入狀態 (需開啟 Full Disk Access 權限)
+python3 bot.py --playlist "https://www.youtube.com/playlist?list=LL" --browser edge --limit 5
+
+# 方法 2：使用瀏覽器擴充套件匯出的 cookies.txt
+python3 bot.py --playlist "https://www.youtube.com/playlist?list=LL" --cookies ./cookies.txt --limit 5
+```
+
+### 6. 其它進階參數
 * `--limit 5`：僅處理播放清單中最新前 5 部影片。
 * `--force`：忽略歷史紀錄，強制重新求證已處理過的影片。
 * `--output-dir ./my_reports`：自訂報告存放資料夾。
