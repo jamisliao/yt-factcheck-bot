@@ -1,98 +1,108 @@
-# YouTube Fact-Checking Bot (agy CLI + Gemini High-Reasoning)
+# YouTube Fact-Checking & XRay Cognitive Bot (agy CLI + Gemini High-Reasoning)
 
-本專案使用 `agy CLI`（預設驅動 `gemini-3.8-flash-high` / `gemini-4-argon`）對 YouTube 影片進行深度逐字稿解析與**全自動聯網事實求證**，並產出智庫等級的事實查核對照報告。
+本專案使用 `agy CLI`（預設驅動 `gemini-3.8-flash-high`）對 YouTube 影片進行深度逐字稿解析、**XRay 認知壓縮**、**首席架構師技術拆解**、**全自動聯網事實求證**，並串接 **Subagent QC 審查**、**領域總結**、**ADHD 風格精選總結** 與 **Vercel / Cloudflare R2 雲端部署**。
 
 ---
 
-## 🌟 系統亮點
+## 🌟 系統亮點與全流程架構
 
-1. **自動化擷取**：支援單一影片、YouTube 播放清單（Playlist）或頻道解析。
-2. **多語系逐字稿**：優先擷取繁體中文、中文、英文創作者字幕；若無則自動取得高準確度 ASR 自動字幕。
-3. **全網深度交叉求證**：
-   - 自動提取客觀事實宣稱（數據、研究報告、政策法規、歷史事件、科學觀點）。
-   - 過濾個人主觀審美與情緒抒發。
-   - 主動調用 Google Web Search 檢索第一手權威文獻、官方統計與學術論文進行交叉求證。
-   - 標註四大查核評級：【✅ 查證屬實】、【⚠️ 部分不符 / 缺乏脈絡】、【❌ 內容有誤 / 假訊息】、【❓ 尚無定論】。
-4. **無人值守多帳號自動輪替 (Account Rotation)**：
+1. **五階段端到端認知編排 (Master Orchestrator Pipeline)**：
+   - **階段 1 & 2：逐字稿擷取與 XRay 旗艦深度拆解**：
+     - 融合 Epiplexity 認知原理：三輪壓縮（骨架掃描、血肉解剖、靈魂提取）+ 餐巾紙極限壓縮（LaTeX 公式、一句話、純 ASCII 草圖）。
+     - 首席架構師 Architectural Deep Dive：保留 50% 技術細節、關鍵代碼範例、架構權衡 (Trade-offs: Pros, Cons, 選型建議)。
+     - ASR 同音字/術語校正 + 全聯網事實求證對照矩陣（【✅ 查證屬實】、【⚠️ 部分不符】、【❌ 內容有誤】、【❓ 尚無定論】）。
+     - 嚴格雙重來源連結追蹤（YAML `source_url` + 文末 `**Source URL:**`）。
+   - **階段 3：分領域深度總結 (Domain Summaries)**：
+     - 自動按領域（如 `AI工程`, `Agent架構`, `AI研究`, `系統架構`, `商業策略`）聚合當日影片。
+     - 產出符合 Obsidian 與 HTML 生成器嚴格規範的領域總結（核心洞察強制以 `### ` 開頭）。
+   - **階段 4：Subagent QC 品質抽查管線**：
+     - 🚨 **硬性約束**：一個 Subagent 最多審核 2 篇報告 (`Batch Size <= 2`)，嚴防上下文退化。
+     - 6 大強制檢查清單：領域總結對應、重複內容檢查、圖片封面與純 ASCII 草圖開口檢查、標題黨去噪與繁體中文準確度、語系與骨架抽查 (50% 覆蓋率)、雙重 Source URL 紀錄。
+   - **階段 5：ADHD 風格總結與 Top-6 必讀清單**：
+     - 萃取 6 部最值得親自觀看的影片（附震撼金句與推薦理由）。
+     - ADHD 專屬高衝擊格式【今天我一定要知道的五件事】：【一句話暴擊】、【反直覺真相】、【明天一開機能做什麼】。
+   - **階段 6：雲端自動發布**：
+     - 靜態 HTML 部署至 Vercel (帳號: `jamisliao@gmail.com`)。
+     - 音訊同步至 Cloudflare R2 (帳號: `jamisliao.tool@gmail.com`)。
+     - 嚴密前置防呆驗證（阻斷占位符、英文字元超標、破版格式）。
+2. **無人值守多帳號自動輪替 (Account Rotation)**：
    - 遭遇 Google/Gemini 429 速率限制或配額用盡時，自動秒級切換 Keychain 帳號（`tool` ➔ `ai` ➔ `work`）並自動重試。
-5. **智庫級報告產出**：
-   - 自動儲存於 `./reports/` 目錄。
-   - 包含執行摘要、論點邏輯架構圖（Mermaid）、事實查核對照矩陣、分析師認知偏差洞察與一覽表。
 
 ---
 
 ## 🚀 快速上手 (Quick Start)
 
-### 1. 查核單一 YouTube 影片
+### 1. 執行全自動端到端認知管線 (`--full-pipeline`)
 ```bash
-python3 bot.py --video "https://www.youtube.com/watch?v=VIDEO_ID"
+python3 bot.py --video "https://www.youtube.com/watch?v=VIDEO_ID" --full-pipeline
+```
+*此指令將依序自動完成：逐字稿擷取 ➔ XRay 深度分析 ➔ 領域總結 ➔ Subagent QC 審查 ➔ ADHD 總結 ➔ 雲端部署驗證。*
+
+### 2. 批次處理多個影片或播放清單
+```bash
+# 批次處理多個影片
+python3 bot.py --video "https://youtu.be/04FAVmmLSGc" "https://youtu.be/2d_Sbm3TM5o" --full-pipeline
+
+# 處理整份播放清單
+python3 bot.py --playlist "https://www.youtube.com/playlist?list=PLAYLIST_ID" --full-pipeline
 ```
 
-### 2. 查核整個 YouTube 播放清單（自動跳過已處理影片）
+### 3. 分段獨立執行
 ```bash
-python3 bot.py --playlist "https://www.youtube.com/playlist?list=PLAYLIST_ID"
+# 僅生成分領域總結 (Domain Summaries):
+python3 domain_summarizer.py reports/*.md
+
+# 僅啟動 Subagent QC 審查 (單一代理最多 2 篇):
+python3 qc_checker.py reports/*.md
+
+# 僅生成 ADHD 風格 5 件大事與 Top-6 必讀清單:
+python3 adhd_synthesizer.py reports/*.md
 ```
 
-### 3. 指定模型與推理權重 (可選)
+### 4. 存取私人收藏清單 / 喜歡的影片 (Edge Cookies 支援)
 ```bash
-# 使用 Gemini 3.8 Flash + High Reasoning (預設推薦):
-python3 bot.py --video "..." --model gemini-3.8-flash-high --effort high
-
-# 使用 Gemini 4 Argon + Medium Reasoning:
-python3 bot.py --video "..." --model gemini-4-argon --effort medium
-```
-
-### 4. 指定工作帳號與自動復原 (可選)
-```bash
-# 預設行為：分析時切換到 tool 執行，完成後自動復原切回 ai
-python3 bot.py --video "..."
-
-# 自訂執行帳號與復原帳號：
-python3 bot.py --video "..." --account tool --restore-account ai
-
-# 不自動復原（維持分析時所使用的帳號）：
-python3 bot.py --video "..." --account tool --restore-account none
-```
-
-### 5. 存取私人收藏清單 / 喜歡的影片 (Edge Cookies 支援)
-若欲分析您在 YouTube 上的「私人收藏清單」、「喜歡的影片 (`list=LL`)」或「稍後觀看 (`list=WL`)」：
-```bash
-# 方法 1：直接讀取 Edge 瀏覽器登入狀態 (需開啟 Full Disk Access 權限)
+# 直接讀取 Edge 瀏覽器 Cookies (存取私人或 liked videos)
 python3 bot.py --playlist "https://www.youtube.com/playlist?list=LL" --browser edge --limit 5
-
-# 方法 2：使用瀏覽器擴充套件匯出的 cookies.txt
-python3 bot.py --playlist "https://www.youtube.com/playlist?list=LL" --cookies ./cookies.txt --limit 5
 ```
-
-### 6. 其它進階參數
-* `--limit 5`：僅處理播放清單中最新前 5 部影片。
-* `--force`：忽略歷史紀錄，強制重新求證已處理過的影片。
-* `--output-dir ./my_reports`：自訂報告存放資料夾。
 
 ---
 
-## 🔑 帳號輪替管理 (`agy-account`)
+## 📋 參數一覽表
 
-系統支援全域直接執行 `agy-account`：
-```bash
-agy-account list           # 查看所有已綁定帳號與真實 Email
-agy-account current        # 顯示目前作用中的帳號
-agy-account switch tool    # 切換至 tool (jamisliao.tool@gmail.com)
-agy-account switch ai      # 切換至 ai (jamisliao.ai@gmail.com)
-agy-account switch work    # 切換至 work (jamisliao.work@gmail.com)
-agy-account rotate         # 自動輪替到下一個帳號
-```
+| 參數 | 說明 | 預設值 |
+|---|---|---|
+| `--video` | 一或多個 YouTube 影片網址或 ID | 無 |
+| `--playlist` | YouTube 播放清單或頻道網址 | 無 |
+| `--full-pipeline` | 執行端到端管線 (XRay + 領域總結 + QC + ADHD + 發布) | `False` |
+| `--xray` | 使用 XRay 認知壓縮與首席架構師深度技術拆解骨架 | `True` |
+| `--domain-summary` | 自動生成各領域深度總結 | `False` |
+| `--qc` | 啟動 Subagent QC 品質驗證 (單代理 <= 2 篇) | `False` |
+| `--adhd-summary` | 生成 Top-6 必讀與 ADHD 五大焦點 | `False` |
+| `--publish` | 雲端部署至 Vercel 與 Cloudflare R2 | `False` |
+| `--model` | 使用之 AI 模型 | `gemini-3.8-flash-high` |
+| `--effort` | 思考/推理權重 (`low`, `medium`, `high`, `max`) | `high` |
+| `--account` | 執行分析時的 Keychain 帳號別名 | `tool` |
+| `--restore-account` | 執行完畢後自動復原的 Keychain 帳號別名 | `ai` |
+| `--vercel-account` | Vercel 部署目標帳號 | `jamisliao@gmail.com` |
+| `--cf-account` | Cloudflare R2 目標帳號 | `jamisliao.tool@gmail.com` |
 
 ---
 
 ## 📁 專案結構
 ```text
 yt-factcheck-bot/
-├── bot.py               # 主進入點與排程排程器
-├── fact_checker.py      # agy CLI 驅動核心與事實求證 Prompt 引擎
-├── yt_fetcher.py        # YouTube 清單與影片中繼資料擷取
-├── yt_transcriber.py    # 逐字稿與時間戳格式化模組
-├── account_manager.py   # macOS Keychain 原生多帳號無感切換器
-├── history.json         # 已處理影片紀錄檔
-└── reports/             # 產出之 Markdown 求證研報庫
+├── bot.py                  # CLI 入口與參數解析
+├── orchestrator.py         # 端到端五階段編排核心 (Master Orchestrator)
+├── fact_checker.py         # agy CLI 驅動核心、XRay 骨架與事實求證 Prompt 引擎
+├── domain_summarizer.py    # 分領域深度總結生成模組 (相容 Obsidian 規範)
+├── qc_checker.py           # Subagent QC 品質保證管線 (單一代理最多 2 篇)
+├── adhd_synthesizer.py     # Top-6 必讀清單與 ADHD 風格 5 件大事提煉模組
+├── publisher.py            # Vercel 與 Cloudflare R2 雲端部署防呆模組
+├── yt_fetcher.py           # YouTube 清單與影片中繼資料擷取
+├── yt_transcriber.py       # 逐字稿與時間戳格式化 (含 Apple Silicon mlx-whisper)
+├── account_manager.py      # macOS Keychain 多帳號無感輪替管理
+├── history.json            # 已處理影片快取紀錄
+└── reports/                # 產出之 XRay 分析報告與領域總結
+    ├── 領域總結/           # 各領域總結 Markdown
+    └── QC_AUDIT_REPORT_*.md # QC 審查報告
 ```

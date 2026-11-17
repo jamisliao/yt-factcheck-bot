@@ -5,10 +5,12 @@ YouTube 影片自動擷取、逐字稿分析與聯網事實求證機器人 (Mast
 使用方法:
   1. 處理指定播放清單:
      python3 bot.py --playlist "https://www.youtube.com/playlist?list=..."
-  2. 處理單一影片:
+  2. 處理單一或多個影片:
      python3 bot.py --video "https://www.youtube.com/watch?v=..."
-  3. 指定模型與推理權重:
-     python3 bot.py --video "..." --model gemini-3.8-flash-high --effort high
+  3. 全自動端到端認知管線 (XRay 深度分析 + 領域總結 + Subagent QC + ADHD 總結 + 發布):
+     python3 bot.py --video "..." --full-pipeline
+  4. 分段啟用選項:
+     python3 bot.py --video "..." --domain-summary --qc --adhd-summary
 """
 
 import os
@@ -16,11 +18,12 @@ import sys
 import json
 import argparse
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 
 from yt_fetcher import YouTubeFetcher
 from yt_transcriber import YouTubeTranscriber
 from fact_checker import FactChecker
+from orchestrator import VideoOrchestrator
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_REPORTS_DIR = os.path.join(BASE_DIR, "reports")
@@ -76,7 +79,7 @@ class YouTubeFactCheckBot:
 
         if not force and vid in self.history:
             prev = self.history[vid]
-            if prev.get("status") == "success":
+            if prev.get("status") == "success" and os.path.exists(prev.get("report_path", "")):
                 print(f"⏩ 該影片已於 {prev.get('processed_at')} 處理完成，跳過。")
                 print(f"   報告路徑: {prev.get('report_path')}")
                 return True
@@ -113,7 +116,8 @@ class YouTubeFactCheckBot:
             model=self.model,
             effort=self.effort,
             exec_account=self.account,
-            restore_account=self.restore_account
+            restore_account=self.restore_account,
+            style="xray"
         )
 
         if success:
@@ -138,28 +142,20 @@ class YouTubeFactCheckBot:
             self._save_history()
             return False
 
-    def run_playlist(self, playlist_url: str, limit: int = None, force: bool = False):
+    def run_playlist(self, playlist_url: str, limit: int = None, force: bool = False) -> List[str]:
         print(f"🔍 正在解析播放清單: {playlist_url} ...")
         videos = self.fetcher.get_playlist_videos(playlist_url, limit=limit)
         if not videos:
             print("❌ 未在清單中找到任何影片！", file=sys.stderr)
-            return
+            return []
 
         print(f"📋 共檢索到 {len(videos)} 部影片。開始逐一分析與事實查證...")
-        success_count = 0
-        for idx, v in enumerate(videos, 1):
-            print(f"\n[進度: {idx}/{len(videos)}]")
-            if self.process_video(v, force=force):
-                success_count += 1
-
-        print("\n" + "=" * 65)
-        print(f"🏁 播放清單處理完成！成功產出 {success_count}/{len(videos)} 份求證報告。")
-        print(f"📁 報告儲存目錄: {self.output_dir}")
-        print("=" * 65)
+        urls = [v['url'] for v in videos]
+        return urls
 
 
 def main():
-    parser = argparse.ArgumentParser(description="YouTube 影片自動擷取與聯網事實求證機器人 (agy CLI + Gemini)")
+    parser = argparse.ArgumentParser(description="YouTube 影片自動擷取、XRay 認知壓縮與事實求證全流程機器人")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--playlist", help="YouTube 播放清單或頻道網址")
     group.add_argument("--video", nargs="+", help="一或多個 YouTube 影片網址或 Video ID (支援空白隔開多個網址)")
@@ -174,23 +170,76 @@ def main():
     parser.add_argument("--limit", type=int, default=None, help="最多處理的影片數量")
     parser.add_argument("--force", action="store_true", help="強制重新處理即使歷史紀錄已存在")
 
+    # 全流程編排選項
+    parser.add_argument("--full-pipeline", action="store_true", help="執行全自動端到端管線 (XRay 深度分析 + 領域總結 + Subagent QC + ADHD 總結 + 雲端發布)")
+    parser.add_argument("--xray", action="store_true", default=True, help="使用 XRay 認知壓縮與架構師深度技術拆解 (預設: True)")
+    parser.add_argument("--domain-summary", action="store_true", help="自動產出分領域深度總結 (Domain Summaries)")
+    parser.add_argument("--qc", action="store_true", help="啟動 Subagent QC 品質保證抽查 (嚴格限制單代理 <= 2 篇)")
+    parser.add_argument("--adhd-summary", action="store_true", help="產出 Top-6 必讀清單與 ADHD 風格【今天我一定要知道的五件事】")
+    parser.add_argument("--publish", action="store_true", help="執行雲端發布至 Vercel (jamisliao@gmail.com) 與 Cloudflare R2 (jamisliao.tool@gmail.com)")
+    parser.add_argument("--vercel-account", default="jamisliao@gmail.com", help="Vercel 部署帳號 (預設: jamisliao@gmail.com)")
+    parser.add_argument("--cf-account", default="jamisliao.tool@gmail.com", help="Cloudflare R2 帳號 (預設: jamisliao.tool@gmail.com)")
+
     args = parser.parse_args()
 
     restore_acc = None if args.restore_account.lower() == "none" else args.restore_account
     exec_acc = None if args.account.lower() == "none" else args.account
 
-    bot = YouTubeFactCheckBot(
-        output_dir=args.output_dir,
-        model=args.model,
-        effort=args.effort,
-        account=exec_acc,
-        restore_account=restore_acc,
-        browser=args.browser,
-        cookies_file=args.cookies
-    )
-
+    # 取得影片 URL 清單
+    video_urls = []
     if args.video:
         video_urls = args.video
+    elif args.playlist:
+        fetcher = YouTubeFetcher(browser=args.browser, cookies_file=args.cookies)
+        videos = fetcher.get_playlist_videos(args.playlist, limit=args.limit)
+        video_urls = [v['url'] for v in videos]
+
+    if not video_urls:
+        print("❌ 未取得任何待處理影片網址！", file=sys.stderr)
+        sys.exit(1)
+
+    # 判斷是否需要啟用全流程編排管線
+    use_orchestrator = args.full_pipeline or args.domain_summary or args.qc or args.adhd_summary or args.publish
+
+    if use_orchestrator:
+        orchestrator = VideoOrchestrator(
+            output_dir=args.output_dir,
+            model=args.model,
+            effort=args.effort,
+            account=exec_acc,
+            restore_account=restore_acc,
+            browser=args.browser,
+            cookies_file=args.cookies,
+            vercel_account=args.vercel_account,
+            cf_account=args.cf_account
+        )
+
+        run_domains = args.full_pipeline or args.domain_summary
+        run_qc = args.full_pipeline or args.qc
+        run_adhd = args.full_pipeline or args.adhd_summary
+        do_publish = args.full_pipeline or args.publish
+
+        res = orchestrator.run_pipeline(
+            video_urls=video_urls,
+            force=args.force,
+            run_domains=run_domains,
+            run_qc=run_qc,
+            run_adhd=run_adhd,
+            publish=do_publish
+        )
+
+        sys.exit(0 if res.get("reports") else 1)
+    else:
+        # 單純逐部處理
+        bot = YouTubeFactCheckBot(
+            output_dir=args.output_dir,
+            model=args.model,
+            effort=args.effort,
+            account=exec_acc,
+            restore_account=restore_acc,
+            browser=args.browser,
+            cookies_file=args.cookies
+        )
         total = len(video_urls)
         print(f"📋 共收到 {total} 部影片分析請求。開始逐一處理...")
         success_count = 0
@@ -208,8 +257,6 @@ def main():
         print(f"📁 報告儲存目錄: {bot.output_dir}")
         print("=" * 65)
         sys.exit(0 if success_count > 0 else 1)
-    elif args.playlist:
-        bot.run_playlist(args.playlist, limit=args.limit, force=args.force)
 
 
 if __name__ == "__main__":
