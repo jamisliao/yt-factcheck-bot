@@ -162,7 +162,7 @@ def main():
     parser = argparse.ArgumentParser(description="YouTube 影片自動擷取與聯網事實求證機器人 (agy CLI + Gemini)")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--playlist", help="YouTube 播放清單或頻道網址")
-    group.add_argument("--video", help="單一 YouTube 影片網址或 Video ID")
+    group.add_argument("--video", nargs="+", help="一或多個 YouTube 影片網址或 Video ID (支援空白隔開多個網址)")
 
     parser.add_argument("--model", default="gemini-3.8-flash-high", help="使用的 AI 模型 (預設: gemini-3.8-flash-high)")
     parser.add_argument("--effort", default="high", help="思考/推理權重: low | medium | high | max (預設: high)")
@@ -190,12 +190,24 @@ def main():
     )
 
     if args.video:
-        vinfo = bot.fetcher.get_single_video_info(args.video)
-        if not vinfo:
-            print(f"❌ 無法解析該影片網址: {args.video}", file=sys.stderr)
-            sys.exit(1)
-        ok = bot.process_video(vinfo, force=args.force)
-        sys.exit(0 if ok else 1)
+        video_urls = args.video
+        total = len(video_urls)
+        print(f"📋 共收到 {total} 部影片分析請求。開始逐一處理...")
+        success_count = 0
+        for idx, v_url in enumerate(video_urls, 1):
+            print(f"\n[進度: {idx}/{total}] 正在檢索影片資訊: {v_url}")
+            vinfo = bot.fetcher.get_single_video_info(v_url)
+            if not vinfo:
+                print(f"❌ 無法解析該影片網址: {v_url}", file=sys.stderr)
+                continue
+            if bot.process_video(vinfo, force=args.force):
+                success_count += 1
+
+        print("\n" + "=" * 65)
+        print(f"🏁 批次影片處理完成！成功產出 {success_count}/{total} 份求證報告。")
+        print(f"📁 報告儲存目錄: {bot.output_dir}")
+        print("=" * 65)
+        sys.exit(0 if success_count > 0 else 1)
     elif args.playlist:
         bot.run_playlist(args.playlist, limit=args.limit, force=args.force)
 
