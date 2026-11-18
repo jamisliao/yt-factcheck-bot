@@ -28,6 +28,7 @@ from orchestrator import VideoOrchestrator
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_REPORTS_DIR = os.path.join(BASE_DIR, "reports")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
+PLAYLISTS_CONFIG_FILE = os.path.join(BASE_DIR, "playlists.json")
 
 
 class YouTubeFactCheckBot:
@@ -154,17 +155,36 @@ class YouTubeFactCheckBot:
         return urls
 
 
+def load_saved_playlists() -> List[Dict[str, str]]:
+    if os.path.exists(PLAYLISTS_CONFIG_FILE):
+        try:
+            with open(PLAYLISTS_CONFIG_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return []
+
+
+def save_playlists_config(playlists: List[Dict[str, str]]):
+    with open(PLAYLISTS_CONFIG_FILE, "w", encoding="utf-8") as f:
+        json.dump(playlists, f, ensure_ascii=False, indent=2)
+
+
 def main():
     parser = argparse.ArgumentParser(description="YouTube 影片自動擷取、XRay 認知壓縮與事實求證全流程機器人")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--playlist", help="YouTube 播放清單或頻道網址")
+    group.add_argument("--playlist", help="YouTube 播放清單網址、ID 或簡寫 (WL=稍後觀看, LL=喜歡的影片)")
     group.add_argument("--video", nargs="+", help="一或多個 YouTube 影片網址或 Video ID (支援空白隔開多個網址)")
+    group.add_argument("--discover-playlists", action="store_true", help="列出帳號下所有的收藏播放清單 (需搭配 --browser edge 或 --cookies)")
+    group.add_argument("--add-playlist", help="將常用的收藏清單加入自動追蹤設定 (playlists.json)")
+    group.add_argument("--sync", action="store_true", help="自動掃描所有已註冊的收藏清單，僅針對『新增未處理』的影片執行分析")
 
+    parser.add_argument("--playlist-name", default="預設收藏清單", help="搭配 --add-playlist 使用的清單名稱")
     parser.add_argument("--model", default="gemini-3.8-flash-high", help="使用的 AI 模型 (預設: gemini-3.8-flash-high)")
     parser.add_argument("--effort", default="high", help="思考/推理權重: low | medium | high | max (預設: high)")
     parser.add_argument("--account", default="tool", help="逐字稿分析時切換使用的 agy 帳號 (預設: tool)")
     parser.add_argument("--restore-account", default="ai", help="分析完成後自動切回的帳號 (預設: ai，設為 'none' 則不切換)")
-    parser.add_argument("--browser", default=None, help="從指定瀏覽器提取 Cookies 以存取私人/收藏清單 (例如: edge, chrome, safari, brave)")
+    parser.add_argument("--browser", default=None, help="從指定瀏覽器提取 Cookies 以存取私人/收藏清單 (例如: edge, edge:Profile 1, chrome)")
     parser.add_argument("--cookies", default=None, help="指定 Netscape 格式的 cookies.txt 檔案路徑")
     parser.add_argument("--output-dir", default=DEFAULT_REPORTS_DIR, help="求證報告儲存目錄 (預設: ./reports)")
     parser.add_argument("--limit", type=int, default=None, help="最多處理的影片數量")
@@ -185,7 +205,28 @@ def main():
     restore_acc = None if args.restore_account.lower() == "none" else args.restore_account
     exec_acc = None if args.account.lower() == "none" else args.account
 
-    # 取得影片 URL 清單
+    # 1. 探索帳號下所有播放清單
+    if args.discover_playlists:
+        fetcher = YouTubeFetcher(browser=args.browser, cookies_file=args.cookies)
+        pls = fetcher.discover_user_playlists()
+        print(f"📋 帳號下的播放清單 (共 {len(pls)} 個):")
+        for idx, p in enumerate(pls, 1):
+            print(f"  {idx}. [{p['id']}] {p['title']} -> {p['url']}")
+        sys.exit(0)
+
+    # 2. 新增追蹤清單至 playlists.json
+    if args.add_playlist:
+        saved = load_saved_playlists()
+        resolved_url = YouTubeFetcher.resolve_playlist_shortcut(args.add_playlist)
+        if not any(item["url"] == resolved_url for item in saved):
+            saved.append({"name": args.playlist_name, "url": resolved_url})
+            save_playlists_config(saved)
+            print(f"✅ 已將播放清單【{args.playlist_name}】({resolved_url}) 加入自動追蹤清單 ({PLAYLISTS_CONFIG_FILE})！")
+        else:
+            print(f"ℹ️ 該播放清單已存在於追蹤清單中: {resolved_url}")
+        sys.exit(0)
+
+    # 3. 取得影片 URL 清單
     video_urls = []
     if args.video:
         video_urls = args.video
@@ -193,6 +234,25 @@ def main():
         fetcher = YouTubeFetcher(browser=args.browser, cookies_file=args.cookies)
         videos = fetcher.get_playlist_videos(args.playlist, limit=args.limit)
         video_urls = [v['url'] for v in videos]
+    elif args.sync:
+        saved = load_saved_playlists()
+        if not saved:
+            print("⚠️ 尚未設定任何追蹤清單！請先執行 `--add-playlist <網址或WL/LL>` 新增。", file=sys.stderr)
+            sys.exit(1)
+        fetcher = YouTubeFetcher(browser=args.browser, cookies_file=args.cookies)
+        history = {}
+        if os.path.exists(HISTORY_FILE):
+            try:
+                with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                    history = json.load(f)
+            except Exception:
+                pass
+        for item in saved:
+            print(f"🔄 正在同步清單【{item['name']}】({item['url']})...")
+            videos = fetcher.get_playlist_videos(item['url'], limit=args.limit)
+            new_vids = [v for v in videos if args.force or v['id'] not in history or history[v['id']].get('status') != 'success']
+            print(f"   共檢索到 {len(videos)} 部影片，其中 {len(new_vids)} 部為尚未處理的新影片。")
+            video_urls.extend([v['url'] for v in new_vids])
 
     if not video_urls:
         print("❌ 未取得任何待處理影片網址！", file=sys.stderr)

@@ -13,6 +13,7 @@ YouTube 全流程編排器 (Master Orchestrator Pipeline)
 import os
 import sys
 import json
+import shutil
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 

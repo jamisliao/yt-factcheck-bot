@@ -24,7 +24,30 @@ class YouTubeFetcher:
         if cookies_file and os.path.exists(cookies_file):
             self.ydl_opts['cookiefile'] = os.path.abspath(cookies_file)
         elif browser:
-            self.ydl_opts['cookiesfrombrowser'] = (browser.lower(),)
+            if ":" in browser:
+                b_name, b_profile = browser.split(":", 1)
+                self.ydl_opts['cookiesfrombrowser'] = (b_name.lower().strip(), b_profile.strip(), None, None)
+            else:
+                self.ydl_opts['cookiesfrombrowser'] = (browser.lower().strip(),)
+
+    @staticmethod
+    def resolve_playlist_shortcut(playlist_url_or_key: str) -> str:
+        """支援常用收藏清單簡寫 (WL=稍後觀看, LL=喜歡的影片, playlists=所有清單)"""
+        key = playlist_url_or_key.strip()
+        shortcuts = {
+            "WL": "https://www.youtube.com/playlist?list=WL",
+            "watch_later": "https://www.youtube.com/playlist?list=WL",
+            "稍後觀看": "https://www.youtube.com/playlist?list=WL",
+            "LL": "https://www.youtube.com/playlist?list=LL",
+            "liked": "https://www.youtube.com/playlist?list=LL",
+            "喜歡的影片": "https://www.youtube.com/playlist?list=LL",
+            "playlists": "https://www.youtube.com/feed/playlists",
+        }
+        if key in shortcuts:
+            return shortcuts[key]
+        if re.match(r'^(PL|UU|FL|RD|OL|WL|LL)[0-9A-Za-z_-]+$', key):
+            return f"https://www.youtube.com/playlist?list={key}"
+        return key
 
     @staticmethod
     def extract_video_id(url_or_id: str) -> Optional[str]:
@@ -70,9 +93,10 @@ class YouTubeFetcher:
     def get_playlist_videos(self, playlist_url: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         """
         取得播放清單中的所有影片基本資料
-        :param playlist_url: 播放清單網址
+        :param playlist_url: 播放清單網址或簡寫 (WL, LL, PL...)
         :param limit: 最多擷取幾部影片 (None 表示全部)
         """
+        playlist_url = self.resolve_playlist_shortcut(playlist_url)
         videos = []
         try:
             with yt_dlp.YoutubeDL(self.ydl_opts) as ydl:
@@ -116,6 +140,32 @@ class YouTubeFetcher:
             else:
                 print(f"⚠️ 解析播放清單失敗 ({playlist_url}): {e}", file=sys.stderr)
         return videos
+
+    def discover_user_playlists(self) -> List[Dict[str, Any]]:
+        """自動掃描帳號下所有的收藏播放清單 (需配合 --browser edge 或 --cookies)"""
+        playlists = [
+            {"id": "WL", "title": "稍後觀看 (Watch Later)", "url": "https://www.youtube.com/playlist?list=WL"},
+            {"id": "LL", "title": "喜歡的影片 (Liked Videos)", "url": "https://www.youtube.com/playlist?list=LL"},
+        ]
+        try:
+            with yt_dlp.YoutubeDL(self.ydl_opts) as ydl:
+                info = ydl.extract_info("https://www.youtube.com/feed/playlists", download=False)
+                if info and 'entries' in info:
+                    for entry in (info.get('entries') or []):
+                        if not entry:
+                            continue
+                        pid = entry.get('id') or ''
+                        title = entry.get('title') or '未命名清單'
+                        url = entry.get('url') or f"https://www.youtube.com/playlist?list={pid}"
+                        if pid and not any(p['id'] == pid for p in playlists):
+                            playlists.append({
+                                "id": pid,
+                                "title": title,
+                                "url": url
+                            })
+        except Exception as e:
+            print(f"⚠️ 探索帳號播放清單失敗: {e}", file=sys.stderr)
+        return playlists
 
 
 if __name__ == "__main__":
