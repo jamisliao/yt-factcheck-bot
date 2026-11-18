@@ -35,15 +35,17 @@ class YouTubeFactCheckBot:
     def __init__(self, output_dir: str = DEFAULT_REPORTS_DIR,
                  model: str = "gemini-3.8-flash-high", effort: str = "high",
                  account: Optional[str] = "tool", restore_account: Optional[str] = "ai",
+                 api_key: Optional[str] = None,
                  browser: Optional[str] = None, cookies_file: Optional[str] = None):
         self.output_dir = os.path.abspath(output_dir)
         self.model = model
         self.effort = effort
         self.account = account
         self.restore_account = restore_account
+        self.api_key = api_key
         self.browser = browser
         self.cookies_file = cookies_file
-        self.fetcher = YouTubeFetcher(browser=browser, cookies_file=cookies_file)
+        self.fetcher = YouTubeFetcher(api_key=api_key, browser=browser, cookies_file=cookies_file)
         self.transcriber = YouTubeTranscriber(browser=browser, cookies_file=cookies_file)
         self.checker = FactChecker(default_model=model, default_effort=effort)
         self.history = self._load_history()
@@ -184,6 +186,7 @@ def main():
     parser.add_argument("--effort", default="high", help="思考/推理權重: low | medium | high | max (預設: high)")
     parser.add_argument("--account", default="tool", help="逐字稿分析時切換使用的 agy 帳號 (預設: tool)")
     parser.add_argument("--restore-account", default="ai", help="分析完成後自動切回的帳號 (預設: ai，設為 'none' 則不切換)")
+    parser.add_argument("--api-key", default=None, help="Google YouTube Data API v3 專用金鑰 (亦可設定環境變數 YOUTUBE_API_KEY)")
     parser.add_argument("--browser", default=None, help="從指定瀏覽器提取 Cookies 以存取私人/收藏清單 (例如: edge, edge:Profile 1, chrome)")
     parser.add_argument("--cookies", default=None, help="指定 Netscape 格式的 cookies.txt 檔案路徑")
     parser.add_argument("--output-dir", default=DEFAULT_REPORTS_DIR, help="求證報告儲存目錄 (預設: ./reports)")
@@ -207,7 +210,7 @@ def main():
 
     # 1. 探索帳號下所有播放清單
     if args.discover_playlists:
-        fetcher = YouTubeFetcher(browser=args.browser, cookies_file=args.cookies)
+        fetcher = YouTubeFetcher(api_key=args.api_key, browser=args.browser, cookies_file=args.cookies)
         pls = fetcher.discover_user_playlists()
         print(f"📋 帳號下的播放清單 (共 {len(pls)} 個):")
         for idx, p in enumerate(pls, 1):
@@ -231,7 +234,7 @@ def main():
     if args.video:
         video_urls = args.video
     elif args.playlist:
-        fetcher = YouTubeFetcher(browser=args.browser, cookies_file=args.cookies)
+        fetcher = YouTubeFetcher(api_key=args.api_key, browser=args.browser, cookies_file=args.cookies)
         videos = fetcher.get_playlist_videos(args.playlist, limit=args.limit)
         video_urls = [v['url'] for v in videos]
     elif args.sync:
@@ -239,7 +242,7 @@ def main():
         if not saved:
             print("⚠️ 尚未設定任何追蹤清單！請先執行 `--add-playlist <網址或WL/LL>` 新增。", file=sys.stderr)
             sys.exit(1)
-        fetcher = YouTubeFetcher(browser=args.browser, cookies_file=args.cookies)
+        fetcher = YouTubeFetcher(api_key=args.api_key, browser=args.browser, cookies_file=args.cookies)
         history = {}
         if os.path.exists(HISTORY_FILE):
             try:
@@ -268,6 +271,7 @@ def main():
             effort=args.effort,
             account=exec_acc,
             restore_account=restore_acc,
+            api_key=args.api_key,
             browser=args.browser,
             cookies_file=args.cookies,
             vercel_account=args.vercel_account,
@@ -297,6 +301,7 @@ def main():
             effort=args.effort,
             account=exec_acc,
             restore_account=restore_acc,
+            api_key=args.api_key,
             browser=args.browser,
             cookies_file=args.cookies
         )

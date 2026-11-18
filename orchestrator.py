@@ -37,6 +37,7 @@ class VideoOrchestrator:
                  effort: str = "high",
                  account: Optional[str] = "tool",
                  restore_account: Optional[str] = "ai",
+                 api_key: Optional[str] = None,
                  browser: Optional[str] = None,
                  cookies_file: Optional[str] = None,
                  vercel_account: str = "jamisliao@gmail.com",
@@ -46,12 +47,13 @@ class VideoOrchestrator:
         self.effort = effort
         self.account = account
         self.restore_account = restore_account
+        self.api_key = api_key
         self.browser = browser
         self.cookies_file = cookies_file
         self.vercel_account = vercel_account
         self.cf_account = cf_account
 
-        self.fetcher = YouTubeFetcher(browser=browser, cookies_file=cookies_file)
+        self.fetcher = YouTubeFetcher(api_key=api_key, browser=browser, cookies_file=cookies_file)
         self.transcriber = YouTubeTranscriber(browser=browser, cookies_file=cookies_file)
         self.checker = FactChecker(default_model=model, default_effort=effort)
         self.domain_summarizer = DomainSummarizer(model=model, effort=effort)

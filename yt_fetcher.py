@@ -1,20 +1,157 @@
 #!/usr/bin/env python3
 """
 YouTube 影片與播放清單擷取模組 (YouTube Fetcher)
-支援解析播放清單 (Playlist)、頻道 (Channel)、或單一影片網址
+支援:
+  1. 官方標準 Google YouTube Data API v3 (使用 API Key)
+  2. yt-dlp 原生提取 (無 API Key 時作為通用回退方案，或讀取瀏覽器 Cookies)
 """
 
 import os
 import sys
 import re
 from typing import List, Dict, Any, Optional
+
+try:
+    from googleapiclient.discovery import build
+    from googleapiclient.errors import HttpError
+    HAS_GOOGLE_API = True
+except ImportError:
+    HAS_GOOGLE_API = False
+
 import yt_dlp
 
 
+def parse_iso8601_duration(duration_str: str) -> int:
+    """解析 YouTube API 返回的 ISO 8601 時長格式 (例: PT1H2M3S -> 3723 秒)"""
+    if not duration_str:
+        return 0
+    match = re.match(r'P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?', duration_str)
+    if not match:
+        return 0
+    days, hours, minutes, seconds = [int(x or 0) for x in match.groups()]
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds
+
+
+class YouTubeDataAPIClient:
+    """使用官方 Google YouTube Data API v3 進行標準化資料擷取"""
+    def __init__(self, api_key: str):
+        if not HAS_GOOGLE_API:
+            raise ImportError("未安裝 google-api-python-client，請先執行 pip install google-api-python-client")
+        self.api_key = api_key.strip()
+        self.service = build('youtube', 'v3', developerKey=self.api_key, cache_discovery=False)
+
+    def get_single_video(self, video_id: str) -> Optional[Dict[str, Any]]:
+        """透過官方 API 取得單一影片中繼資料"""
+        try:
+            req = self.service.videos().list(part="snippet,contentDetails", id=video_id)
+            resp = req.execute()
+            items = resp.get("items", [])
+            if not items:
+                return None
+            item = items[0]
+            snippet = item.get("snippet", {})
+            content_details = item.get("contentDetails", {})
+            iso_dur = content_details.get("duration", "")
+            dur_sec = parse_iso8601_duration(iso_dur)
+            return {
+                'id': video_id,
+                'title': snippet.get("title", "Unknown Title"),
+                'url': f"https://www.youtube.com/watch?v={video_id}",
+                'uploader': snippet.get("channelTitle", "Unknown Uploader"),
+                'duration': dur_sec,
+                'upload_date': snippet.get("publishedAt", "")[:10].replace("-", ""),
+                'description': (snippet.get("description") or "")[:500]
+            }
+        except HttpError as e:
+            print(f"⚠️ [YouTube Data API 錯誤] 查詢影片 ({video_id}) 失敗: {e}", file=sys.stderr)
+            return None
+
+    def get_playlist_videos(self, playlist_id: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
+        """
+        透過官方 API 取得播放清單中所有影片資料
+        (支援多頁分頁、批次查詢時長)
+        """
+        videos = []
+        next_page_token = None
+        try:
+            while True:
+                max_results = min(50, limit - len(videos)) if limit else 50
+                req = self.service.playlistItems().list(
+                    part="snippet,contentDetails",
+                    playlistId=playlist_id,
+                    maxResults=max_results,
+                    pageToken=next_page_token
+                )
+                resp = req.execute()
+                items = resp.get("items", [])
+                for item in items:
+                    snippet = item.get("snippet", {})
+                    content_details = item.get("contentDetails", {})
+                    vid = content_details.get("videoId") or snippet.get("resourceId", {}).get("videoId")
+                    if not vid:
+                        continue
+                    # 排除已下架或私有影片
+                    title = snippet.get("title", "Unknown Title")
+                    if title in ("Private video", "Deleted video"):
+                        continue
+                    videos.append({
+                        'id': vid,
+                        'title': title,
+                        'url': f"https://www.youtube.com/watch?v={vid}",
+                        'uploader': snippet.get("videoOwnerChannelTitle") or snippet.get("channelTitle", "Unknown Uploader"),
+                        'duration': 0,
+                        'upload_date': snippet.get("publishedAt", "")[:10].replace("-", ""),
+                        'description': (snippet.get("description") or "")[:300]
+                    })
+                    if limit and len(videos) >= limit:
+                        break
+
+                next_page_token = resp.get("nextPageToken")
+                if not next_page_token or (limit and len(videos) >= limit):
+                    break
+
+            # 批次補足時長資訊 (每次最多 50 筆)
+            if videos:
+                for i in range(0, len(videos), 50):
+                    batch = videos[i:i + 50]
+                    vids = [v['id'] for v in batch]
+                    v_req = self.service.videos().list(part="contentDetails", id=",".join(vids))
+                    v_resp = v_req.execute()
+                    dur_map = {}
+                    for v_item in v_resp.get("items", []):
+                        iso_dur = v_item.get("contentDetails", {}).get("duration", "")
+                        dur_map[v_item["id"]] = parse_iso8601_duration(iso_dur)
+                    for v in batch:
+                        if v['id'] in dur_map:
+                            v['duration'] = dur_map[v['id']]
+
+        except HttpError as e:
+            err_str = str(e)
+            if e.resp.status in (403, 404):
+                print(f"\n⚠️ [YouTube Data API 存取受限] 清單 ID [{playlist_id}] 無法存取。\n"
+                      f"   原因: 該清單目前設定為『私人 (Private)』或不存在。\n"
+                      f"   💡 解決方案: 使用 Google API Key 存取時，請在 YouTube 網頁將該收藏清單隱私設定由『私人』改為『不公開 (Unlisted)』！\n"
+                      f"   （改為不公開後，清單不會出現在公開頻道與搜尋中，唯有持有 API Key / 連結者能正常存取。）\n",
+                      file=sys.stderr)
+            else:
+                print(f"⚠️ [YouTube Data API 錯誤] 查詢清單失敗: {e}", file=sys.stderr)
+
+        return videos
+
+
 class YouTubeFetcher:
-    def __init__(self, browser: Optional[str] = None, cookies_file: Optional[str] = None):
+    def __init__(self, api_key: Optional[str] = None, browser: Optional[str] = None, cookies_file: Optional[str] = None):
+        self.api_key = api_key or os.environ.get("YOUTUBE_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         self.browser = browser
         self.cookies_file = cookies_file
+        self.api_client: Optional[YouTubeDataAPIClient] = None
+
+        if self.api_key and HAS_GOOGLE_API:
+            try:
+                self.api_client = YouTubeDataAPIClient(self.api_key)
+            except Exception as e:
+                print(f"⚠️ 初始化 Google YouTube API 失敗: {e}", file=sys.stderr)
+
         self.ydl_opts = {
             'extract_flat': True,
             'skip_download': True,
@@ -50,6 +187,17 @@ class YouTubeFetcher:
         return key
 
     @staticmethod
+    def extract_playlist_id(url_or_key: str) -> Optional[str]:
+        """從 URL 或字串萃取 Playlist ID (例如: list=PLxxxxxx)"""
+        url_or_key = url_or_key.strip()
+        m = re.search(r'[?&]list=([0-9A-Za-z_-]+)', url_or_key)
+        if m:
+            return m.group(1)
+        if re.match(r'^(PL|UU|FL|RD|OL|WL|LL)[0-9A-Za-z_-]+$', url_or_key):
+            return url_or_key
+        return None
+
+    @staticmethod
     def extract_video_id(url_or_id: str) -> Optional[str]:
         """從各種格式的 YouTube URL 或 ID 萃取標準 video_id"""
         url_or_id = url_or_id.strip()
@@ -68,10 +216,17 @@ class YouTubeFetcher:
         return None
 
     def get_single_video_info(self, url_or_id: str) -> Optional[Dict[str, Any]]:
-        """取得單一影片的詳細資訊"""
+        """取得單一影片的詳細資訊 (優先使用 Google API Key，其次 fallback 至 yt-dlp)"""
         vid = self.extract_video_id(url_or_id)
-        target_url = f"https://www.youtube.com/watch?v={vid}" if vid else url_or_id
 
+        # 1. 優先使用官方 Google API
+        if self.api_client and vid:
+            info = self.api_client.get_single_video(vid)
+            if info:
+                return info
+
+        # 2. 回退至 yt-dlp
+        target_url = f"https://www.youtube.com/watch?v={vid}" if vid else url_or_id
         try:
             with yt_dlp.YoutubeDL(self.ydl_opts) as ydl:
                 info = ydl.extract_info(target_url, download=False)
@@ -93,10 +248,20 @@ class YouTubeFetcher:
     def get_playlist_videos(self, playlist_url: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         """
         取得播放清單中的所有影片基本資料
-        :param playlist_url: 播放清單網址或簡寫 (WL, LL, PL...)
-        :param limit: 最多擷取幾部影片 (None 表示全部)
+        優先策略: 若配置了 Google API Key 且為標準清單 ID，優先透過官方 API 抓取
         """
         playlist_url = self.resolve_playlist_shortcut(playlist_url)
+        pid = self.extract_playlist_id(playlist_url)
+
+        # 1. 優先使用官方 Google YouTube Data API v3
+        if self.api_client and pid:
+            print(f"🌐 [Google API] 正在透過官方 YouTube Data API v3 擷取清單資料 (ID: {pid})...")
+            videos = self.api_client.get_playlist_videos(pid, limit=limit)
+            if videos:
+                return videos
+            print("ℹ️ Google API 未取得資料或受限，嘗試以備用方案解析...")
+
+        # 2. 回退至 yt-dlp 原生提取
         videos = []
         try:
             with yt_dlp.YoutubeDL(self.ydl_opts) as ydl:
@@ -131,12 +296,11 @@ class YouTubeFetcher:
             err_msg = str(e)
             if "could not find" in err_msg and "cookies database" in err_msg:
                 print(f"⚠️ [Cookie 權限提醒] 無法直接讀取 {self.browser} 的 Cookie 資料庫。\n"
-                      f"   原因: macOS 隱私權保護 (TCC) 預設禁止終端機直接讀取瀏覽器私有目錄。\n"
-                      f"   解法 1: 至「系統設定 ➔ 隱私權與安全性 ➔ 完全取用磁碟 (Full Disk Access)」加入您所使用的 Terminal / 應用程式。\n"
-                      f"   解法 2: 在 Edge 安裝擴充套件 (如 Get cookies.txt LOCALLY) 匯出 cookies.txt，並加上 `--cookies cookies.txt` 參數！",
+                      f"   解法: 建議使用 Google API Key 搭配『不公開』清單，免 Cookie 最穩定！\n"
+                      f"   若需瀏覽器，請在 Edge 匯出 cookies.txt 並加上 `--cookies cookies.txt` 參數。",
                       file=sys.stderr)
             elif "This playlist is private" in err_msg:
-                print(f"⚠️ [清單權限錯誤] 此播放清單為私人清單。請加上 `--browser edge` 或 `--cookies <file>` 參數以授權存取！", file=sys.stderr)
+                print(f"⚠️ [清單權限錯誤] 此播放清單為私人清單。請將清單設為『不公開 (Unlisted)』，或加上 `--cookies` 參數！", file=sys.stderr)
             else:
                 print(f"⚠️ 解析播放清單失敗 ({playlist_url}): {e}", file=sys.stderr)
         return videos

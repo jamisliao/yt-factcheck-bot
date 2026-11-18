@@ -59,7 +59,22 @@ python3 qc_checker.py reports/*.md
 python3 adhd_synthesizer.py reports/*.md
 ```
 
-### 4. 存取私人收藏清單 / 喜歡的影片 (Edge Cookies 支援)
+### 4. 使用官方 Google API (YouTube Data API v3 + API Key)
+使用 Google 官方標準 API 抓取播放清單與影片資料（零 Cookie、穩定合規、速度最快）：
+```bash
+# 方式 A：透過參數傳入 API Key
+python3 bot.py --playlist "https://www.youtube.com/playlist?list=PLAYLIST_ID" --api-key "AIzaSy..." --full-pipeline
+
+# 方式 B：設定環境變數 (免每次輸入)
+export YOUTUBE_API_KEY="AIzaSy..."
+python3 bot.py --playlist "https://www.youtube.com/playlist?list=PLAYLIST_ID" --full-pipeline
+
+# 自動增量同步已追蹤的清單 (僅處理新加入影片)
+python3 bot.py --sync --api-key "AIzaSy..." --full-pipeline
+```
+> 💡 **收藏清單權限須知**：Google YouTube Data API 規範中，API Key 僅能存取「公開 (Public)」與「不公開 (Unlisted)」清單。若清單為個人收藏，**請至 YouTube 將該清單隱私設為『不公開 (Unlisted)』**，即可完美透過官方 API 免費高速擷取（每日 10,000 units 額度非常充沛）！
+
+### 5. 存取私人收藏清單 / 喜歡的影片 (Edge Cookies 支援)
 ```bash
 # 直接讀取 Edge 瀏覽器 Cookies (存取私人或 liked videos)
 python3 bot.py --playlist "https://www.youtube.com/playlist?list=LL" --browser edge --limit 5
@@ -73,6 +88,9 @@ python3 bot.py --playlist "https://www.youtube.com/playlist?list=LL" --browser e
 |---|---|---|
 | `--video` | 一或多個 YouTube 影片網址或 ID | 無 |
 | `--playlist` | YouTube 播放清單或頻道網址 | 無 |
+| `--sync` | 自動掃描已註冊清單，僅增量分析新加入之影片 | `False` |
+| `--add-playlist` | 將指定播放清單加入自動追蹤清單 (`playlists.json`) | 無 |
+| `--api-key` | Google YouTube Data API v3 專用金鑰 (支援 `YOUTUBE_API_KEY`) | 無 |
 | `--full-pipeline` | 執行端到端管線 (XRay + 領域總結 + QC + ADHD + 發布) | `False` |
 | `--xray` | 使用 XRay 認知壓縮與首席架構師深度技術拆解骨架 | `True` |
 | `--domain-summary` | 自動生成各領域深度總結 | `False` |
