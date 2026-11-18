@@ -9,7 +9,57 @@ YouTube 影片與播放清單擷取模組 (YouTube Fetcher)
 import os
 import sys
 import re
+import subprocess
 from typing import List, Dict, Any, Optional
+
+KEYCHAIN_YT_SERVICE = "yt-factcheck-bot-youtube-api"
+KEYCHAIN_YT_ACCOUNT = "youtube_data_api_v3_key"
+
+
+class YouTubeKeychainStore:
+    """macOS 原生 Keychain 安全金鑰儲存器 (全程加密存放，零明文落磁碟、不進指令列參數)"""
+
+    @staticmethod
+    def save_key(api_key: str) -> bool:
+        api_key = api_key.strip()
+        if not api_key or not re.match(r'^[A-Za-z0-9_-]{20,120}$', api_key):
+            print("❌ API Key 格式異常（應僅包含英數字、底線與連字號）。", file=sys.stderr)
+            return False
+        try:
+            # 透過 stdin 傳遞給 security -i，避免金鑰出現在 ps 程序參數中
+            stdin_cmd = f'add-generic-password -U -s "{KEYCHAIN_YT_SERVICE}" -a "{KEYCHAIN_YT_ACCOUNT}" -w "{api_key}"\n'
+            res = subprocess.run(["security", "-i"], input=stdin_cmd, capture_output=True, text=True)
+            return res.returncode == 0
+        except Exception as e:
+            print(f"❌ 寫入 macOS Keychain 失敗: {e}", file=sys.stderr)
+            return False
+
+    @staticmethod
+    def get_key() -> Optional[str]:
+        try:
+            res = subprocess.run(
+                ["security", "find-generic-password", "-s", KEYCHAIN_YT_SERVICE, "-a", KEYCHAIN_YT_ACCOUNT, "-w"],
+                capture_output=True,
+                text=True
+            )
+            if res.returncode == 0:
+                val = res.stdout.strip()
+                return val if val else None
+        except Exception:
+            pass
+        return None
+
+    @staticmethod
+    def delete_key() -> bool:
+        try:
+            res = subprocess.run(
+                ["security", "delete-generic-password", "-s", KEYCHAIN_YT_SERVICE, "-a", KEYCHAIN_YT_ACCOUNT],
+                capture_output=True,
+                text=True
+            )
+            return res.returncode == 0
+        except Exception:
+            return False
 
 try:
     from googleapiclient.discovery import build
@@ -141,7 +191,22 @@ class YouTubeDataAPIClient:
 
 class YouTubeFetcher:
     def __init__(self, api_key: Optional[str] = None, browser: Optional[str] = None, cookies_file: Optional[str] = None):
-        self.api_key = api_key or os.environ.get("YOUTUBE_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        key_source = None
+        if api_key:
+            self.api_key = api_key
+            key_source = "CLI 參數"
+        else:
+            kc_key = YouTubeKeychainStore.get_key()
+            if kc_key:
+                self.api_key = kc_key
+                key_source = "macOS Keychain (加密儲存)"
+            else:
+                env_key = os.environ.get("YOUTUBE_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+                self.api_key = env_key
+                if env_key:
+                    key_source = "環境變數"
+
+        self.key_source = key_source
         self.browser = browser
         self.cookies_file = cookies_file
         self.api_client: Optional[YouTubeDataAPIClient] = None
@@ -149,6 +214,8 @@ class YouTubeFetcher:
         if self.api_key and HAS_GOOGLE_API:
             try:
                 self.api_client = YouTubeDataAPIClient(self.api_key)
+                if key_source == "macOS Keychain (加密儲存)":
+                    print("🔐 [安全驗證] 已自動從 macOS Keychain 載入加密 YouTube Data API v3 金鑰。")
             except Exception as e:
                 print(f"⚠️ 初始化 Google YouTube API 失敗: {e}", file=sys.stderr)
 

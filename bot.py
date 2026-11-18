@@ -16,11 +16,12 @@ YouTube 影片自動擷取、逐字稿分析與聯網事實求證機器人 (Mast
 import os
 import sys
 import json
+import getpass
 import argparse
 from datetime import datetime
 from typing import Dict, Any, Optional, List
 
-from yt_fetcher import YouTubeFetcher
+from yt_fetcher import YouTubeFetcher, YouTubeKeychainStore, YouTubeDataAPIClient
 from yt_transcriber import YouTubeTranscriber
 from fact_checker import FactChecker
 from orchestrator import VideoOrchestrator
@@ -180,6 +181,9 @@ def main():
     group.add_argument("--discover-playlists", action="store_true", help="列出帳號下所有的收藏播放清單 (需搭配 --browser edge 或 --cookies)")
     group.add_argument("--add-playlist", help="將常用的收藏清單加入自動追蹤設定 (playlists.json)")
     group.add_argument("--sync", action="store_true", help="自動掃描所有已註冊的收藏清單，僅針對『新增未處理』的影片執行分析")
+    group.add_argument("--set-api-key", action="store_true", help="安全地將 YouTube Data API v3 Key 加密存入 macOS Keychain (無明文殘留)")
+    group.add_argument("--check-api-key", action="store_true", help="測試 macOS Keychain 中的 YouTube API Key 是否有效 (不印出金鑰)")
+    group.add_argument("--delete-api-key", action="store_true", help="從 macOS Keychain 移除已儲存的 YouTube API Key")
 
     parser.add_argument("--playlist-name", default="預設收藏清單", help="搭配 --add-playlist 使用的清單名稱")
     parser.add_argument("--model", default="gemini-3.8-flash-high", help="使用的 AI 模型 (預設: gemini-3.8-flash-high)")
@@ -207,6 +211,60 @@ def main():
 
     restore_acc = None if args.restore_account.lower() == "none" else args.restore_account
     exec_acc = None if args.account.lower() == "none" else args.account
+
+    # 0. Keychain API Key 安全管理
+    if args.set_api_key:
+        print("🔐 【YouTube Data API v3 Key 安全寫入精靈】")
+        print("   輸入過程為隱藏模式（不會顯示字元，也不會留存在終端機歷史紀錄中）。")
+        raw_key = getpass.getpass("👉 請貼上您的 Google API Key 並按 Enter: ").strip()
+        if not raw_key:
+            print("❌ 未輸入任何金鑰，已取消操作。", file=sys.stderr)
+            sys.exit(1)
+        print("🧪 正在進行 1-unit 輕量連線驗證 (查詢公開影片資訊)...")
+        try:
+            test_client = YouTubeDataAPIClient(raw_key)
+            test_res = test_client.get_single_video("jNQXAC9IVRw")
+            if not test_res:
+                print("❌ API Key 驗證失敗！請確認在 Google Cloud Console 已啟用「YouTube Data API v3」且金鑰未填錯。", file=sys.stderr)
+                sys.exit(1)
+            print(f"✅ Google API 連線測試通過！(測試回應影片: {test_res['title']})")
+        except Exception as e:
+            print(f"❌ API Key 連線測試異常: {e}", file=sys.stderr)
+            sys.exit(1)
+
+        if YouTubeKeychainStore.save_key(raw_key):
+            print("🎉 成功！您的 YouTube API Key 已加密寫入 macOS Keychain（本機零明文殘留）。")
+            print("   之後執行 --sync 或 --playlist 時將自動安全載入，無需再傳 --api-key。")
+            sys.exit(0)
+        else:
+            sys.exit(1)
+
+    if args.check_api_key:
+        kc_key = YouTubeKeychainStore.get_key()
+        if not kc_key:
+            print("⚠️ macOS Keychain 中尚未設定 YouTube API Key。請執行: python3 bot.py --set-api-key")
+            sys.exit(1)
+        print("🔐 偵測到 macOS Keychain 已存有加密金鑰，正在測試連線...")
+        try:
+            test_client = YouTubeDataAPIClient(kc_key)
+            test_res = test_client.get_single_video("jNQXAC9IVRw")
+            if test_res:
+                print(f"✅ 驗證通過！YouTube Data API v3 狀態正常 (測試回應: {test_res['title']})。")
+                sys.exit(0)
+            else:
+                print("❌ 金鑰存在但 API 呼叫失敗，請檢查 GCP 權限或配額狀態。", file=sys.stderr)
+                sys.exit(1)
+        except Exception as e:
+            print(f"❌ 測試過程發生錯誤: {e}", file=sys.stderr)
+            sys.exit(1)
+
+    if args.delete_api_key:
+        if YouTubeKeychainStore.delete_key():
+            print("🗑️ 已從 macOS Keychain 徹底移除 YouTube API Key。")
+            sys.exit(0)
+        else:
+            print("ℹ️ Keychain 中找不到該金鑰紀錄或已完成清除。")
+            sys.exit(0)
 
     # 1. 探索帳號下所有播放清單
     if args.discover_playlists:
