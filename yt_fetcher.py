@@ -88,105 +88,132 @@ class YouTubeDataAPIClient:
         if not HAS_GOOGLE_API:
             raise ImportError("未安裝 google-api-python-client，請先執行 pip install google-api-python-client")
         self.api_key = api_key.strip()
-        self.service = build('youtube', 'v3', developerKey=self.api_key, cache_discovery=False)
+        self.service = self._build_service()
+
+    def _build_service(self):
+        """建立全新的 YouTube Data API 服務實例 (防止 httplib2 長時間閒置導致 BrokenPipeError)"""
+        return build('youtube', 'v3', developerKey=self.api_key, cache_discovery=False)
 
     def get_single_video(self, video_id: str) -> Optional[Dict[str, Any]]:
-        """透過官方 API 取得單一影片中繼資料"""
-        try:
-            req = self.service.videos().list(part="snippet,contentDetails", id=video_id)
-            resp = req.execute()
-            items = resp.get("items", [])
-            if not items:
+        """透過官方 API 取得單一影片中繼資料 (內建斷線重建重試機制)"""
+        for attempt in range(2):
+            try:
+                req = self.service.videos().list(part="snippet,contentDetails", id=video_id)
+                resp = req.execute(num_retries=2)
+                items = resp.get("items", [])
+                if not items:
+                    return None
+                item = items[0]
+                snippet = item.get("snippet", {})
+                content_details = item.get("contentDetails", {})
+                iso_dur = content_details.get("duration", "")
+                dur_sec = parse_iso8601_duration(iso_dur)
+                return {
+                    'id': video_id,
+                    'title': snippet.get("title", "Unknown Title"),
+                    'url': f"https://www.youtube.com/watch?v={video_id}",
+                    'uploader': snippet.get("channelTitle", "Unknown Uploader"),
+                    'duration': dur_sec,
+                    'upload_date': snippet.get("publishedAt", "")[:10].replace("-", ""),
+                    'description': (snippet.get("description") or "")[:500]
+                }
+            except (BrokenPipeError, ConnectionError, OSError) as e:
+                if attempt == 0:
+                    print(f"🔄 [Google API] 偵測到閒置連線中斷 ({e})，自動重建連線重試...", file=sys.stderr)
+                    self.service = self._build_service()
+                    continue
+                print(f"⚠️ [YouTube Data API 連線錯誤] 查詢影片 ({video_id}) 失敗: {e}", file=sys.stderr)
                 return None
-            item = items[0]
-            snippet = item.get("snippet", {})
-            content_details = item.get("contentDetails", {})
-            iso_dur = content_details.get("duration", "")
-            dur_sec = parse_iso8601_duration(iso_dur)
-            return {
-                'id': video_id,
-                'title': snippet.get("title", "Unknown Title"),
-                'url': f"https://www.youtube.com/watch?v={video_id}",
-                'uploader': snippet.get("channelTitle", "Unknown Uploader"),
-                'duration': dur_sec,
-                'upload_date': snippet.get("publishedAt", "")[:10].replace("-", ""),
-                'description': (snippet.get("description") or "")[:500]
-            }
-        except HttpError as e:
-            print(f"⚠️ [YouTube Data API 錯誤] 查詢影片 ({video_id}) 失敗: {e}", file=sys.stderr)
-            return None
+            except HttpError as e:
+                print(f"⚠️ [YouTube Data API 錯誤] 查詢影片 ({video_id}) 失敗: {e}", file=sys.stderr)
+                return None
+            except Exception as e:
+                print(f"⚠️ [YouTube Data API 例外] 查詢影片 ({video_id}) 失敗: {e}", file=sys.stderr)
+                return None
+        return None
 
     def get_playlist_videos(self, playlist_id: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         """
         透過官方 API 取得播放清單中所有影片資料
-        (支援多頁分頁、批次查詢時長)
+        (支援多頁分頁、批次查詢時長與閒置連線重建)
         """
-        videos = []
-        next_page_token = None
-        try:
-            while True:
-                max_results = min(50, limit - len(videos)) if limit else 50
-                req = self.service.playlistItems().list(
-                    part="snippet,contentDetails",
-                    playlistId=playlist_id,
-                    maxResults=max_results,
-                    pageToken=next_page_token
-                )
-                resp = req.execute()
-                items = resp.get("items", [])
-                for item in items:
-                    snippet = item.get("snippet", {})
-                    content_details = item.get("contentDetails", {})
-                    vid = content_details.get("videoId") or snippet.get("resourceId", {}).get("videoId")
-                    if not vid:
-                        continue
-                    # 排除已下架或私有影片
-                    title = snippet.get("title", "Unknown Title")
-                    if title in ("Private video", "Deleted video"):
-                        continue
-                    videos.append({
-                        'id': vid,
-                        'title': title,
-                        'url': f"https://www.youtube.com/watch?v={vid}",
-                        'uploader': snippet.get("videoOwnerChannelTitle") or snippet.get("channelTitle", "Unknown Uploader"),
-                        'duration': 0,
-                        'upload_date': snippet.get("publishedAt", "")[:10].replace("-", ""),
-                        'description': (snippet.get("description") or "")[:300]
-                    })
-                    if limit and len(videos) >= limit:
+        for attempt in range(2):
+            videos = []
+            next_page_token = None
+            try:
+                while True:
+                    max_results = min(50, limit - len(videos)) if limit else 50
+                    req = self.service.playlistItems().list(
+                        part="snippet,contentDetails",
+                        playlistId=playlist_id,
+                        maxResults=max_results,
+                        pageToken=next_page_token
+                    )
+                    resp = req.execute(num_retries=2)
+                    items = resp.get("items", [])
+                    for item in items:
+                        snippet = item.get("snippet", {})
+                        content_details = item.get("contentDetails", {})
+                        vid = content_details.get("videoId") or snippet.get("resourceId", {}).get("videoId")
+                        if not vid:
+                            continue
+                        # 排除已下架或私有影片
+                        title = snippet.get("title", "Unknown Title")
+                        if title in ("Private video", "Deleted video"):
+                            continue
+                        videos.append({
+                            'id': vid,
+                            'title': title,
+                            'url': f"https://www.youtube.com/watch?v={vid}",
+                            'uploader': snippet.get("videoOwnerChannelTitle") or snippet.get("channelTitle", "Unknown Uploader"),
+                            'duration': 0,
+                            'upload_date': snippet.get("publishedAt", "")[:10].replace("-", ""),
+                            'description': (snippet.get("description") or "")[:300]
+                        })
+                        if limit and len(videos) >= limit:
+                            break
+
+                    next_page_token = resp.get("nextPageToken")
+                    if not next_page_token or (limit and len(videos) >= limit):
                         break
 
-                next_page_token = resp.get("nextPageToken")
-                if not next_page_token or (limit and len(videos) >= limit):
-                    break
+                # 批次補足時長資訊 (每次最多 50 筆)
+                if videos:
+                    for i in range(0, len(videos), 50):
+                        batch = videos[i:i + 50]
+                        vids = [v['id'] for v in batch]
+                        v_req = self.service.videos().list(part="contentDetails", id=",".join(vids))
+                        v_resp = v_req.execute(num_retries=2)
+                        dur_map = {}
+                        for v_item in v_resp.get("items", []):
+                            iso_dur = v_item.get("contentDetails", {}).get("duration", "")
+                            dur_map[v_item["id"]] = parse_iso8601_duration(iso_dur)
+                        for v in batch:
+                            if v['id'] in dur_map:
+                                v['duration'] = dur_map[v['id']]
+                return videos
+            except (BrokenPipeError, ConnectionError, OSError) as e:
+                if attempt == 0:
+                    print(f"🔄 [Google API] 清單連線中斷 ({e})，自動重建連線重試...", file=sys.stderr)
+                    self.service = self._build_service()
+                    continue
+                print(f"⚠️ [YouTube Data API 連線錯誤] 查詢清單失敗: {e}", file=sys.stderr)
+                return []
+            except HttpError as e:
+                if e.resp.status in (403, 404):
+                    print(f"\n⚠️ [YouTube Data API 存取受限] 清單 ID [{playlist_id}] 無法存取。\n"
+                          f"   原因: 該清單目前設定為『私人 (Private)』或不存在。\n"
+                          f"   💡 解決方案: 使用 Google API Key 存取時，請在 YouTube 網頁將該收藏清單隱私設定由『私人』改為『不公開 (Unlisted)』！\n"
+                          f"   （改為不公開後，清單不會出現在公開頻道與搜尋中，唯有持有 API Key / 連結者能正常存取。）\n",
+                          file=sys.stderr)
+                else:
+                    print(f"⚠️ [YouTube Data API 錯誤] 查詢清單失敗: {e}", file=sys.stderr)
+                return []
+            except Exception as e:
+                print(f"⚠️ [YouTube Data API 例外] 查詢清單失敗: {e}", file=sys.stderr)
+                return []
 
-            # 批次補足時長資訊 (每次最多 50 筆)
-            if videos:
-                for i in range(0, len(videos), 50):
-                    batch = videos[i:i + 50]
-                    vids = [v['id'] for v in batch]
-                    v_req = self.service.videos().list(part="contentDetails", id=",".join(vids))
-                    v_resp = v_req.execute()
-                    dur_map = {}
-                    for v_item in v_resp.get("items", []):
-                        iso_dur = v_item.get("contentDetails", {}).get("duration", "")
-                        dur_map[v_item["id"]] = parse_iso8601_duration(iso_dur)
-                    for v in batch:
-                        if v['id'] in dur_map:
-                            v['duration'] = dur_map[v['id']]
-
-        except HttpError as e:
-            err_str = str(e)
-            if e.resp.status in (403, 404):
-                print(f"\n⚠️ [YouTube Data API 存取受限] 清單 ID [{playlist_id}] 無法存取。\n"
-                      f"   原因: 該清單目前設定為『私人 (Private)』或不存在。\n"
-                      f"   💡 解決方案: 使用 Google API Key 存取時，請在 YouTube 網頁將該收藏清單隱私設定由『私人』改為『不公開 (Unlisted)』！\n"
-                      f"   （改為不公開後，清單不會出現在公開頻道與搜尋中，唯有持有 API Key / 連結者能正常存取。）\n",
-                      file=sys.stderr)
-            else:
-                print(f"⚠️ [YouTube Data API 錯誤] 查詢清單失敗: {e}", file=sys.stderr)
-
-        return videos
+        return []
 
 
 class YouTubeFetcher:

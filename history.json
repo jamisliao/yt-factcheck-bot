@@ -86,5 +86,61 @@
     "status": "success",
     "processed_at": "2026-11-17T17:48:42.330422",
     "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261022_AI harness crash course_2C_CefSQEAQ.md"
+  },
+  "Qx4mrAfCs08": {
+    "title": "「Github一周热点137期」快速看懂 DeepSeek superAgent",
+    "url": "https://www.youtube.com/watch?v=Qx4mrAfCs08",
+    "uploader": "IT咖啡馆",
+    "status": "success",
+    "processed_at": "2026-11-18T10:59:49.853720",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261107_Github一周热点137期快速看懂 DeepSeek superAgent_Qx4mrAfCs08.md"
+  },
+  "8C4bh59FtsI": {
+    "title": "AI Agent Memory Architecture: Structured SQL, Semantic Vector Search & Memory Bank",
+    "url": "https://www.youtube.com/watch?v=8C4bh59FtsI",
+    "uploader": "Google Cloud Tech",
+    "status": "success",
+    "processed_at": "2026-11-18T11:30:41.919810",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261028_AI Agent Memory Architecture Structured SQL Semant_8C4bh59FtsI.md"
+  },
+  "sYYNVN2ePLU": {
+    "title": "Agentify your app",
+    "url": "https://www.youtube.com/watch?v=sYYNVN2ePLU",
+    "uploader": "Google Cloud Tech",
+    "status": "success",
+    "processed_at": "2026-11-18T11:58:08.626239",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261027_Agentify your app_sYYNVN2ePLU.md"
+  },
+  "EDl_3v82wLY": {
+    "title": "Before you vibe code: Build an AI app implementation plan",
+    "url": "https://www.youtube.com/watch?v=EDl_3v82wLY",
+    "uploader": "Google Cloud Tech",
+    "status": "success",
+    "processed_at": "2026-11-18T12:18:14.288193",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261029_Before you vibe code Build an AI app implementatio_EDl_3v82wLY.md"
+  },
+  "Mzr7byMFy_4": {
+    "title": "Graph Engineering with ADK",
+    "url": "https://www.youtube.com/watch?v=Mzr7byMFy_4",
+    "uploader": "Google Cloud Tech",
+    "status": "success",
+    "processed_at": "2026-11-18T12:32:57.148505",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20260910_Graph Engineering with ADK_Mzr7byMFy_4.md"
+  },
+  "jmbnaZAkQvs": {
+    "title": "Claude Code 作者已經大量用 AI 寫程式，那他怎麼驗證程式？｜Boris Cherny",
+    "url": "https://www.youtube.com/watch?v=jmbnaZAkQvs",
+    "uploader": "Wayne AI 工作室",
+    "status": "success",
+    "processed_at": "2026-11-18T12:56:31.919376",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261109_Claude Code 作者已經大量用 AI 寫程式那他怎麼驗證程式Boris Cherny_jmbnaZAkQvs.md"
+  },
+  "p7AhQO3Y-GY": {
+    "title": "The Third Customer: A Fireside with Tobi Lütke and Guillermo Rauch",
+    "url": "https://www.youtube.com/watch?v=p7AhQO3Y-GY",
+    "uploader": "Vercel",
+    "status": "success",
+    "processed_at": "2026-11-18T13:19:18.843055",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261022_The Third Customer A Fireside with Tobi Lütke and _p7AhQO3Y-GY.md"
   }
 }
