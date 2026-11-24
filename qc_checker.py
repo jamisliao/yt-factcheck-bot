@@ -170,7 +170,7 @@ class QCChecker:
             cmd.extend(["--effort", self.effort])
 
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=420)
             if proc.returncode == 0 and len(proc.stdout.strip()) > 50:
                 print(f"✅ [QC Subagent #{subagent_idx}] 審查完成！")
                 return proc.stdout.strip()
