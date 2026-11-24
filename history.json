@@ -142,5 +142,53 @@
     "status": "success",
     "processed_at": "2026-11-18T13:19:18.843055",
     "report_path": "reports/20261022_The Third Customer A Fireside with Tobi Lütke and _p7AhQO3Y-GY.md"
+  },
+  "gafxvq0C-JQ": {
+    "title": "如何用 AI 长期开发一个复杂项目",
+    "url": "https://www.youtube.com/watch?v=gafxvq0C-JQ",
+    "uploader": "oil-oil",
+    "status": "success",
+    "processed_at": "2026-11-24T15:36:21.995228",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261114_如何用 AI 长期开发一个复杂项目_gafxvq0C-JQ.md"
+  },
+  "TLTKIIQvMeg": {
+    "title": "AI 產出程式怎麼驗證？Claude Code 團隊的 3 種測試與 9 個驗證做法",
+    "url": "https://www.youtube.com/watch?v=TLTKIIQvMeg",
+    "uploader": "Jerry_AI 工具X實作X新知",
+    "status": "success",
+    "processed_at": "2026-11-24T16:07:00.286559",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261117_AI 產出程式怎麼驗證Claude Code 團隊的 3 種測試與 9 個驗證做法_TLTKIIQvMeg.md"
+  },
+  "vlfCjWuv4es": {
+    "title": "Rethinking Claude Code Best Practices — Lydia Hallie, Anthropic",
+    "url": "https://www.youtube.com/watch?v=vlfCjWuv4es",
+    "uploader": "AI Engineer",
+    "status": "success",
+    "processed_at": "2026-11-24T16:31:05.382450",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261112_Rethinking Claude Code Best Practices Lydia Hallie_vlfCjWuv4es.md"
+  },
+  "ZBTegd8DUZM": {
+    "title": "LIVE: Writing code that doesn't suck with the creators of Pi",
+    "url": "https://www.youtube.com/watch?v=ZBTegd8DUZM",
+    "uploader": "Matt Pocock",
+    "status": "success",
+    "processed_at": "2026-11-24T16:49:38.751821",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261117_LIVE Writing code that doesnt suck with the creato_ZBTegd8DUZM.md"
+  },
+  "-NFMsM2y0Vk": {
+    "title": "12 Rules for a Software Factory That Doesn't Ship Slop — Dex Horthy, Factory",
+    "url": "https://www.youtube.com/watch?v=-NFMsM2y0Vk",
+    "uploader": "AI Engineer",
+    "status": "success",
+    "processed_at": "2026-11-24T17:15:43.102430",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261123_12 Rules for a Software Factory That Doesnt Ship S_-NFMsM2y0Vk.md"
+  },
+  "XQGJPVDBZPk": {
+    "title": "EP011 Gemini 4 王者归来，GPT 6.2 全网群嘲，WorkBuddy 日活千万",
+    "url": "https://www.youtube.com/watch?v=XQGJPVDBZPk",
+    "uploader": "Next Token | 词元之外",
+    "status": "success",
+    "processed_at": "2026-11-24T17:55:44.772021",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261123_EP011 Gemini 4 王者归来GPT 62 全网群嘲WorkBuddy 日活千万_XQGJPVDBZPk.md"
   }
 }
