@@ -113,5 +113,5 @@ flowchart TD
 
 ## 階段四：研究報告產出記錄
 - **報告產生狀態**：已完成全網多源求證與結構化編排。
-- **目標儲存路徑**：`/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261103_Grok Bot高级玩法教程超越Meta MuseOpenAI DotsClaude Duet多设备_uK3j5AbpiF0.md`
+- **目標儲存路徑**：`./reports/20261103_Grok Bot高级玩法教程超越Meta MuseOpenAI DotsClaude Duet多设备_uK3j5AbpiF0.md`
 - **版本控制標記**：v1.0-Formal

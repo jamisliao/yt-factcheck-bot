@@ -238,4 +238,4 @@ flowchart TD
 ## 階段四：報告檔案儲存確認
 
 本份事實查核與深度產業研究報告已依照嚴格之智庫研究方法論完成，並直接持久化寫入至指定路徑：  
-`file:///Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261109_ZERO to RUNNING Software Factory In 16 Minutes (LI_GRlcm3wmOqs.md`
+`./20261109_ZERO to RUNNING Software Factory In 16 Minutes (LI_GRlcm3wmOqs.md`

@@ -174,5 +174,5 @@ flowchart TD
 ## 階段四：研究報告產出記錄
 
 - **報告狀態**：全網深度事實查核已全數完成，20 項核心事實均獲第一手監管文件、官方財報、前沿論文與公開訪談影像嚴密印證。
-- **儲存絕對路徑**：`/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261112_Meta 當時在 AI 上像受損的資產Alexandr Wang 為何還跳進去Meta 首席 AI _2d_Sbm3TM5o.md`
+- **儲存絕對路徑**：`./reports/20261112_Meta 當時在 AI 上像受損的資產Alexandr Wang 為何還跳進去Meta 首席 AI _2d_Sbm3TM5o.md`
 - **報告產出版本**：v1.0-Formal

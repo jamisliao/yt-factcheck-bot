@@ -7,7 +7,7 @@ YouTube 全流程編排器 (Master Orchestrator Pipeline)
 3. 分領域深度總結生成 (domain_summarizer)
 4. Subagent QC 品質保證與 6 大指標抽查 (qc_checker，單代理嚴格 <= 2 篇)
 5. ADHD 風格極致總結與 Top-6 必讀清單合成 (adhd_synthesizer)
-6. 雲端自動發布至 Vercel (jamisliao@gmail.com) 與 Cloudflare R2 (jamisliao.tool@gmail.com) (publisher)
+6. 雲端自動發布至 Vercel 與 Cloudflare R2 (publisher)
 """
 
 import os
@@ -40,8 +40,8 @@ class VideoOrchestrator:
                  api_key: Optional[str] = None,
                  browser: Optional[str] = None,
                  cookies_file: Optional[str] = None,
-                 vercel_account: str = "jamisliao@gmail.com",
-                 cf_account: str = "jamisliao.tool@gmail.com"):
+                 vercel_account: Optional[str] = None,
+                 cf_account: Optional[str] = None):
         self.output_dir = os.path.abspath(output_dir)
         self.model = model
         self.effort = effort
@@ -50,8 +50,8 @@ class VideoOrchestrator:
         self.api_key = api_key
         self.browser = browser
         self.cookies_file = cookies_file
-        self.vercel_account = vercel_account
-        self.cf_account = cf_account
+        self.vercel_account = vercel_account or os.getenv("VERCEL_ACCOUNT", "")
+        self.cf_account = cf_account or os.getenv("CF_ACCOUNT", "")
 
         self.fetcher = YouTubeFetcher(api_key=api_key, browser=browser, cookies_file=cookies_file)
         self.transcriber = YouTubeTranscriber(browser=browser, cookies_file=cookies_file)
@@ -204,7 +204,7 @@ class VideoOrchestrator:
         # 階段 6: 部署發布至 Vercel 與 Cloudflare R2
         if publish:
             print("\n" + "-" * 60)
-            print("☁️ 階段 6: 發布至 Vercel (jamisliao@gmail.com) 與 Cloudflare R2 (jamisliao.tool@gmail.com)...")
+            print("☁️ 階段 6: 發布至 Vercel 與 Cloudflare R2...")
             ok_preflight, errs = self.publisher.validate_preflight(report_paths, domain_files)
             if not ok_preflight:
                 print("❌ 發布前防呆檢查失敗，阻斷部署！錯誤清單:", file=sys.stderr)

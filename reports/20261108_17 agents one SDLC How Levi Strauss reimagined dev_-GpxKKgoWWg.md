@@ -261,4 +261,4 @@
 
 ## 階段四：報告檔案儲存宣告
 本報告依據嚴謹的事實查核標準與全網第一手文獻交叉查驗完成，已完整存入目標路徑：  
-`/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261108_17 agents one SDLC How Levi Strauss reimagined dev_-GpxKKgoWWg.md`
+`./reports/20261108_17 agents one SDLC How Levi Strauss reimagined dev_-GpxKKgoWWg.md`

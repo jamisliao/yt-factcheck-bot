@@ -203,9 +203,9 @@ def main():
     parser.add_argument("--domain-summary", action="store_true", help="自動產出分領域深度總結 (Domain Summaries)")
     parser.add_argument("--qc", action="store_true", help="啟動 Subagent QC 品質保證抽查 (嚴格限制單代理 <= 2 篇)")
     parser.add_argument("--adhd-summary", action="store_true", help="產出 Top-6 必讀清單與 ADHD 風格【今天我一定要知道的五件事】")
-    parser.add_argument("--publish", action="store_true", help="執行雲端發布至 Vercel (jamisliao@gmail.com) 與 Cloudflare R2 (jamisliao.tool@gmail.com)")
-    parser.add_argument("--vercel-account", default="jamisliao@gmail.com", help="Vercel 部署帳號 (預設: jamisliao@gmail.com)")
-    parser.add_argument("--cf-account", default="jamisliao.tool@gmail.com", help="Cloudflare R2 帳號 (預設: jamisliao.tool@gmail.com)")
+    parser.add_argument("--publish", action="store_true", help="執行雲端發布至 Vercel 與 Cloudflare R2")
+    parser.add_argument("--vercel-account", default=os.getenv("VERCEL_ACCOUNT", ""), help="Vercel 部署帳號 (亦可透過環境變數 VERCEL_ACCOUNT 指定)")
+    parser.add_argument("--cf-account", default=os.getenv("CF_ACCOUNT", ""), help="Cloudflare R2 帳號 (亦可透過環境變數 CF_ACCOUNT 指定)")
 
     args = parser.parse_args()
 

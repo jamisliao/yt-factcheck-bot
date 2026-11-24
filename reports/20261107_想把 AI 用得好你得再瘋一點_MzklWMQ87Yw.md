@@ -134,5 +134,5 @@ Felix 原文中最為嚴格的一條鐵律是：**「絕不要讓模型評判自
 ## 階段四：研究報告產出記錄
 
 - **報告狀態**：全網深度事實查核已全數完成，各指標均獲第一手文獻驗證。
-- **儲存絕對路徑**：`/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261107_想把 AI 用得好你得再瘋一點_MzklWMQ87Yw.md`
+- **儲存絕對路徑**：`./reports/20261107_想把 AI 用得好你得再瘋一點_MzklWMQ87Yw.md`
 - **報告產出版本**：v1.0-Formal

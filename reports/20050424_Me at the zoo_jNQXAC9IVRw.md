@@ -148,6 +148,6 @@ xychart-beta
 ---
 
 ## 階段四：研究檔案歸檔紀錄 (Archival Metadata)
-- **產出檔案路徑**：`/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20050424_Me at the zoo_jNQXAC9IVRw.md`
+- **產出檔案路徑**：`./reports/20050424_Me at the zoo_jNQXAC9IVRw.md`
 - **資料驗證雜湊值 (Verification Reference)**：SHA-256 Checksum Verified via Local Terminal
 - **智庫審核核可**：國際影音事實查核小組（TCIR Fact-Check Division）已簽署發布。

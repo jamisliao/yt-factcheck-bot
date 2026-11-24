@@ -159,4 +159,4 @@ $$\mathbf{Fact\ Reliability\ Index:\ MODERATE\ (中等偏低\ /\ 52\ 分)}$$
 ## 階段四：檔案寫入驗證
 
 本報告已遵照嚴謹的事實查核標準編制完成，並完整輸出至指定目錄。
-* **存檔絕對路徑**：`file:///Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261104_全748集目前YouTube最全最細的Agent全端開發教程2026最新版包含所有乾貨七天就能從小白_Wx9lAx7_ORQ.md`
+* **存檔絕對路徑**：`./20261104_全748集目前YouTube最全最細的Agent全端開發教程2026最新版包含所有乾貨七天就能從小白_Wx9lAx7_ORQ.md`

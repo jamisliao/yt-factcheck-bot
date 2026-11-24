@@ -171,5 +171,5 @@ Lauren Tan 能成功實現「清晨醒來檢查主分支已自動合併的 20 �
 
 ## 階段四：報告檔案寫入驗證
 
-- **目標寫入路徑**：`/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261103_SpaceXAI engineer Lauren Tan Part 3_04FAVmmLSGc.md`
+- **目標寫入路徑**：`./reports/20261103_SpaceXAI engineer Lauren Tan Part 3_04FAVmmLSGc.md`
 - **報告產出狀態**：全章節結構完整、符合 Markdown 國際標準，佐證鏈結皆已實名考證完畢。

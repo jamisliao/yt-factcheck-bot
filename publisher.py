@@ -4,8 +4,7 @@
 負責將生成的 HTML 報告部署至 Vercel，並將音訊同步至 Cloudflare R2。
 
 【指定帳號規範】：
-- Vercel 部署帳號：`jamisliao@gmail.com`
-- Cloudflare R2 帳號：`jamisliao.tool@gmail.com`
+- 支援透過環境變數 `VERCEL_ACCOUNT` 與 `CF_ACCOUNT` 指定部署目標帳號。
 
 【過往錯誤防呆防線 (Past Mistake Guardrails)】：
 1. 領域總結格式防呆：嚴格檢查 `## 總結概述`、`## 核心洞察與共同趨勢` 與 `### ` 三級標題，避免 HTML 產生器破版或空白。
@@ -22,25 +21,38 @@ import subprocess
 from datetime import datetime
 from typing import List, Dict, Any, Optional, Tuple
 
-NVM_NODE_PATH = "/Users/jamis.liao/.nvm/versions/node/v20.17.0/bin"
+def _find_nvm_node_bin() -> str:
+    nvm_dir = os.path.expanduser("~/.nvm/versions/node")
+    if os.path.isdir(nvm_dir):
+        try:
+            versions = sorted(os.listdir(nvm_dir), reverse=True)
+            for v in versions:
+                bin_path = os.path.join(nvm_dir, v, "bin")
+                if os.path.isdir(bin_path):
+                    return bin_path
+        except Exception:
+            pass
+    return ""
+
+NVM_NODE_PATH = _find_nvm_node_bin()
 ENV = os.environ.copy()
 if "/opt/homebrew/bin" not in ENV.get("PATH", ""):
     ENV["PATH"] = f"/opt/homebrew/bin:{ENV.get('PATH', '')}"
-if NVM_NODE_PATH not in ENV.get("PATH", ""):
+if NVM_NODE_PATH and NVM_NODE_PATH not in ENV.get("PATH", ""):
     ENV["PATH"] = f"{NVM_NODE_PATH}:{ENV.get('PATH', '')}"
 
-VERCEL_BIN = shutil.which("vercel", path=ENV["PATH"]) or os.path.join(NVM_NODE_PATH, "vercel")
+VERCEL_BIN = shutil.which("vercel", path=ENV["PATH"]) or (os.path.join(NVM_NODE_PATH, "vercel") if NVM_NODE_PATH else "vercel")
 WRANGLER_BIN = shutil.which("wrangler", path=ENV["PATH"]) or "/opt/homebrew/bin/wrangler"
 
 
 class Publisher:
     def __init__(self,
-                 vercel_target_account: str = "jamisliao@gmail.com",
-                 cf_target_account: str = "jamisliao.tool@gmail.com",
-                 r2_bucket: str = "ai-news-audio"):
-        self.vercel_target_account = vercel_target_account
-        self.cf_target_account = cf_target_account
-        self.r2_bucket = r2_bucket
+                 vercel_target_account: Optional[str] = None,
+                 cf_target_account: Optional[str] = None,
+                 r2_bucket: Optional[str] = None):
+        self.vercel_target_account = vercel_target_account or os.getenv("VERCEL_ACCOUNT", "")
+        self.cf_target_account = cf_target_account or os.getenv("CF_ACCOUNT", "")
+        self.r2_bucket = r2_bucket or os.getenv("R2_BUCKET", "ai-news-audio")
 
     def check_vercel_auth(self) -> Dict[str, Any]:
         """檢查 Vercel CLI 認證狀態與當前帳號"""

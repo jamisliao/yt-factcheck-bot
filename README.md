@@ -22,8 +22,8 @@
      - 萃取 6 部最值得親自觀看的影片（附震撼金句與推薦理由）。
      - ADHD 專屬高衝擊格式【今天我一定要知道的五件事】：【一句話暴擊】、【反直覺真相】、【明天一開機能做什麼】。
    - **階段 6：雲端自動發布**：
-     - 靜態 HTML 部署至 Vercel (帳號: `jamisliao@gmail.com`)。
-     - 音訊同步至 Cloudflare R2 (帳號: `jamisliao.tool@gmail.com`)。
+     - 靜態 HTML 部署至 Vercel (支援環境變數 `VERCEL_ACCOUNT`)。
+     - 音訊同步至 Cloudflare R2 (支援環境變數 `CF_ACCOUNT`)。
      - 嚴密前置防呆驗證（阻斷占位符、英文字元超標、破版格式）。
 2. **無人值守多帳號自動輪替 (Account Rotation)**：
    - 遭遇 Google/Gemini 429 速率限制或配額用盡時，自動秒級切換 Keychain 帳號（`tool` ➔ `ai` ➔ `work`）並自動重試。
@@ -101,8 +101,8 @@ python3 bot.py --playlist "https://www.youtube.com/playlist?list=LL" --browser e
 | `--effort` | 思考/推理權重 (`low`, `medium`, `high`, `max`) | `high` |
 | `--account` | 執行分析時的 Keychain 帳號別名 | `tool` |
 | `--restore-account` | 執行完畢後自動復原的 Keychain 帳號別名 | `ai` |
-| `--vercel-account` | Vercel 部署目標帳號 | `jamisliao@gmail.com` |
-| `--cf-account` | Cloudflare R2 目標帳號 | `jamisliao.tool@gmail.com` |
+| `--vercel-account` | Vercel 部署目標帳號 | 環境變數 `VERCEL_ACCOUNT` |
+| `--cf-account` | Cloudflare R2 目標帳號 | 環境變數 `CF_ACCOUNT` |
 
 ---
 
