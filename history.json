@@ -190,5 +190,69 @@
     "status": "success",
     "processed_at": "2026-11-24T17:55:44.772021",
     "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261123_EP011 Gemini 4 王者归来GPT 62 全网群嘲WorkBuddy 日活千万_XQGJPVDBZPk.md"
+  },
+  "JNexz3Tbiu8": {
+    "title": "Build the Workshop Before the Software Factory — Armin Ronacher, Earendil",
+    "url": "https://www.youtube.com/watch?v=JNexz3Tbiu8",
+    "uploader": "AI Engineer",
+    "status": "success",
+    "processed_at": "2026-11-27T10:21:56.349562",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261122_Build the Workshop Before the Software Factory  Ar_JNexz3Tbiu8.md"
+  },
+  "C9XzsJF-FNY": {
+    "title": "Anthropic 工程師：別再做 AI Agent 了！改用 Skills 的 6 個層級｜Jay E",
+    "url": "https://www.youtube.com/watch?v=C9XzsJF-FNY",
+    "uploader": "Andy Lin 林玉堂",
+    "status": "success",
+    "processed_at": "2026-11-27T10:29:14.239679",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261124_Anthropic 工程師別再做 AI Agent 了改用 Skills 的 6 個層級Jay E_C9XzsJF-FNY.md"
+  },
+  "aoOg28r6ORI": {
+    "title": "备受争议的 T3 Code 如何一套 UI 接入多个 Coding Agent？",
+    "url": "https://www.youtube.com/watch?v=aoOg28r6ORI",
+    "uploader": "01Coder",
+    "status": "success",
+    "processed_at": "2026-11-27T10:35:53.463976",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261125_备受争议的 T3 Code 如何一套 UI 接入多个 Coding Agent_aoOg28r6ORI.md"
+  },
+  "rZKu-dLwTGM": {
+    "title": "AI时代的长期优势，来自AI专业层",
+    "url": "https://www.youtube.com/watch?v=rZKu-dLwTGM",
+    "uploader": "huangyihe",
+    "status": "success",
+    "processed_at": "2026-11-27T10:41:47.217277",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261124_AI时代的长期优势来自AI专业层_rZKu-dLwTGM.md"
+  },
+  "IMSYKloMFrE": {
+    "title": "Anthropic's Engineers Stopped Building AI Agents (Here's What They Build Instead)",
+    "url": "https://www.youtube.com/watch?v=IMSYKloMFrE",
+    "uploader": "Jay E | RoboNuggets",
+    "status": "success",
+    "processed_at": "2026-11-27T10:45:14.037987",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261123_Anthropics Engineers Stopped Building AI Agents (H_IMSYKloMFrE.md"
+  },
+  "8Aoq6mJeAXI": {
+    "title": "Lessons from building agents on the Claude Platform",
+    "url": "https://www.youtube.com/watch?v=8Aoq6mJeAXI",
+    "uploader": "Claude",
+    "status": "success",
+    "processed_at": "2026-11-27T10:50:33.001861",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261124_Lessons from building agents on the Claude Platfor_8Aoq6mJeAXI.md"
+  },
+  "TvsF67C2F54": {
+    "title": "How to Ship Millions of Lines of Agent-Written Code — Jarred Sumner, Anthropic",
+    "url": "https://www.youtube.com/watch?v=TvsF67C2F54",
+    "uploader": "AI Engineer",
+    "status": "success",
+    "processed_at": "2026-11-27T10:55:05.619836",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261124_How to Ship Millions of Lines of Agent-Written Cod_TvsF67C2F54.md"
+  },
+  "NTV7cXbnFVA": {
+    "title": "EP490 - ReAct、CodeAct 怎麼選？Agent 設計模式的取捨｜史丹佛 CS329Z 第六堂精華",
+    "url": "https://www.youtube.com/watch?v=NTV7cXbnFVA",
+    "uploader": "AI懶人報",
+    "status": "success",
+    "processed_at": "2026-11-27T11:08:24.772667",
+    "report_path": "/Users/jamis.liao/.gemini/antigravity/scratch/yt-factcheck-bot/reports/20261124_EP490 - ReActCodeAct 怎麼選Agent 設計模式的取捨史丹佛 CS329Z 第六_NTV7cXbnFVA.md"
   }
 }
