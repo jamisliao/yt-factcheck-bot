@@ -130,7 +130,7 @@ class QCChecker:
    - 是否已去除非必要的標題黨噱頭，萃取出準確的繁體中文核心主旨？
 5. **整理出來的文章語系是否正確，有沒有用正確的骨架整理 (抽查檢驗)**：
    - 全文是否嚴格使用繁體中文（台灣慣用詞）？
-   - 是否包含完整的骨架：YAML Frontmatter、SOURCE、NAPKIN（含 LaTeX 公式與白話解析）、ROUND 1 SKELETON、ROUND 2 DISSECTION、ROUND 3 SOUL、Architectural Deep Dive 與架構權衡 (Trade-offs)？
+   - 是否包含完整的骨架：YAML Frontmatter、SOURCE、NAPKIN（一句話＋全片重點速覽＋草圖）、全片脈絡還原（含時間戳分段敘事）、事實查核與爭議點、架構師評析與落地建議（含架構權衡 Trade-offs）、以及總結與結論？
 6. **每一篇整理的文章最後加上 source url 應該在每一篇 obsidian 文章裡有欄位紀錄**：
    - YAML 是否包含 `source_url: "..."`？
    - 文末是否標明 `**Source URL:** ...`？
